@@ -45,5 +45,21 @@
 - **Choice:** Use focused branches, scoped Conventional Commits and explicitly approved non-fast-forward merges. Keep the official decision trailers.
 - **Why:** Reviewers can inspect one increment before integration and follow its original commits afterward. Each integration costs a review step and a merge commit. A permanent develop branch adds coordination to a solo build.
 - **Agent's role:** The developer specified and approved the workflow, commit format and approval gates. Codex checked the existing history and translated those instructions into repository policy and a private learning chapter.
-- **Commits:** `4e43790`
-- **Looking back:** Revisit after the first approved merge.
+- **Commits:** `4e43790` (policy), `8d3e850` (first approved merge).
+- **Looking back:** The two-parent merge keeps the original Increment 1 and conventions commits reachable on main.
+
+### D4. Maintain a private engineering handbook (retrospective)
+
+- **When:** Corrective entry recorded 7 December 2026 during the Increment 1 review follow-up.
+- **Area:** Agent workflow and learning
+- **Context:** The developer wanted to independently explain and reproduce the code. Original implementation `7d63f85` added the handbook instruction. The decision was omitted from the worklog at the time and that commit has no Decision trailer.
+- **Options considered:** Session explanations alone, or a persistent private handbook maintained alongside each increment.
+- **Choice:** Maintain the handbook outside the submission repository with source walkthroughs, practice and verified commit references.
+- **Why:** The developer gets a durable learning record. Keeping it synchronized costs time each increment.
+- **Agent's role:** The developer requested the handbook. Codex created it and the agent instruction. The developer relayed OpenCode's finding and requested this retrospective correction.
+- **Commits:** Original implementation `7d63f85` (untagged). Corrective documentation reference pending.
+- **Looking back:** Preserve the original history and link this correction prospectively.
+
+## Anything else
+
+Open P1-1 for Increment 2: traverse actual parent relationships in the official taxonomy to discover and explain suggestions. Let learners accept, add or remove goal requirements. Store confirmed requirements separately from graph relationships and keep gap calculations deterministic and independently testable. Parent links alone never mandate prerequisites. Implementation and verification are pending.
