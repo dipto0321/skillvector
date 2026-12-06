@@ -9,7 +9,7 @@
 <body>
   <main>
     <h1>{{ goal.title }}</h1>
-    <form method="post" action="/gaps/preview" hx-post="/gaps/preview" hx-target="#preview">
+    <form id="preview-form" method="post" action="/gaps/preview" hx-post="/gaps/preview" hx-target="#preview">
       <fieldset>
         <legend>Which skills do you already know?</legend>
         {% for skill in goal.required %}
@@ -18,7 +18,26 @@
       </fieldset>
       <button type="submit">Preview skill gaps</button>
     </form>
+    <p id="preview-error" role="alert"></p>
     <section id="preview" aria-live="polite"></section>
   </main>
+  <script>
+    const form = document.getElementById("preview-form");
+    const feedback = document.getElementById("preview-error");
+    form.addEventListener("htmx:beforeRequest", () => {
+      feedback.textContent = "";
+    });
+    form.addEventListener("htmx:responseError", (event) => {
+      feedback.textContent = event.detail.xhr.status === 400
+        ? "Select skills from the displayed goal."
+        : "Could not display the preview. Please try again.";
+    });
+    form.addEventListener("htmx:sendError", () => {
+      feedback.textContent = "Could not reach Skillpath. Check your connection and try again.";
+    });
+    form.addEventListener("htmx:timeout", () => {
+      feedback.textContent = "The preview request timed out. Please try again.";
+    });
+  </script>
 </body>
 </html>
