@@ -35,3 +35,15 @@
 - **Agent's role:** Codex inspected the taxonomy, pointed out the JSON/JavaScript relationship and proposed a concrete FastAPI goal. The developer approved explicit requirements and asked that the example remain replaceable.
 - **Commits:** `927d1af`
 - **Looking back:** Pending experience with further goals.
+
+### D3. Use short-lived feature branches and scoped Conventional Commits
+
+- **When:** 7 December 2026
+- **Area:** Engineering tooling and Git history
+- **Context:** Increment 1 landed directly on main. Before Increment 2, the developer wanted a stable main and an explicit review and merge point for each increment.
+- **Options considered:** Continue committing directly on main, use short-lived branches from main, or introduce GitFlow with a permanent develop branch.
+- **Choice:** Use focused branches, scoped Conventional Commits and explicitly approved non-fast-forward merges. Keep the official decision trailers.
+- **Why:** Reviewers can inspect one increment before integration and follow its original commits afterward. Each integration costs a review step and a merge commit. A permanent develop branch adds coordination to a solo build.
+- **Agent's role:** The developer specified and approved the workflow, commit format and approval gates. Codex checked the existing history and translated those instructions into repository policy and a private learning chapter.
+- **Commits:** `4e43790`
+- **Looking back:** Revisit after the first approved merge.
