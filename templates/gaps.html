@@ -1,0 +1,10 @@
+<h2>Skill gaps</h2>
+{% if missing.is_empty() %}
+<p>No gaps for this goal.</p>
+{% else %}
+<ol>
+  {% for skill in missing %}
+  <li>{{ skill.name }}</li>
+  {% endfor %}
+</ol>
+{% endif %}
