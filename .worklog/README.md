@@ -45,5 +45,5 @@
 - **Choice:** Use focused branches, scoped Conventional Commits and explicitly approved non-fast-forward merges. Keep the official decision trailers.
 - **Why:** Reviewers can inspect one increment before integration and follow its original commits afterward. Each integration costs a review step and a merge commit. A permanent develop branch adds coordination to a solo build.
 - **Agent's role:** The developer specified and approved the workflow, commit format and approval gates. Codex checked the existing history and translated those instructions into repository policy and a private learning chapter.
-- **Commits:** Pending implementing commit.
+- **Commits:** `4e43790`
 - **Looking back:** Revisit after the first approved merge.
