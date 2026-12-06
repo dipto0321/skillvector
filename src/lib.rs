@@ -10,7 +10,7 @@ use axum::{
     response::Html,
     routing::{get, post},
 };
-use domain::{FASTAPI, Skill, load_catalog, missing_skills};
+use domain::{FASTAPI, Goal, Skill, load_catalog, missing_skills};
 
 struct PreviewGoal {
     title: &'static str,
@@ -18,8 +18,12 @@ struct PreviewGoal {
 }
 
 pub fn router() -> io::Result<Router> {
+    router_for_goal(FASTAPI)
+}
+
+fn router_for_goal(config: Goal) -> io::Result<Router> {
     let mut catalog = load_catalog(include_str!("../data/skills.json"))?;
-    let required = FASTAPI
+    let required = config
         .required
         .iter()
         .map(|id| {
@@ -32,7 +36,7 @@ pub fn router() -> io::Result<Router> {
         })
         .collect::<io::Result<_>>()?;
     let goal = Arc::new(PreviewGoal {
-        title: FASTAPI.title,
+        title: config.title,
         required,
     });
     Ok(Router::new()
@@ -90,4 +94,25 @@ async fn preview(
     render(Gaps {
         missing: missing_skills(&goal.required, &known),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_goal_configuration_prevents_startup() {
+        for (required, invalid_id) in [(&[75, 99999][..], 99999), (&[75, 75][..], 75)] {
+            let config = Goal {
+                title: "Test goal",
+                required,
+            };
+            let error = router_for_goal(config).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            assert_eq!(
+                error.to_string(),
+                format!("duplicate or missing goal skill {invalid_id}")
+            );
+        }
+    }
 }

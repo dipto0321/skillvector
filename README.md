@@ -13,4 +13,6 @@ HTMX from a pinned CDN URL. If the script is unavailable the standard form
 still shows the result on a separate page. Each preview uses only the current
 selection.
 
-Run `cargo fmt --check`, `cargo check`, `cargo clippy` and `cargo test` to verify.
+Run `cargo fmt --check`, `cargo check`, `cargo clippy --all-targets -- -D warnings`
+and `cargo test`. With Node.js available, run `node --test tests/preview-feedback.test.mjs`
+to verify the preview's failure messages and retry behavior.
