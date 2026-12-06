@@ -21,7 +21,7 @@
 - **Choice:** Render the page and the gap preview on the server. Use HTMX to replace the preview after submission.
 - **Why:** A single Rust server and HTML form keep the build simple and help us deliver quickly. Each preview requires a server round trip.
 - **Agent's role:** The developer proposed the stack. Codex outlined the request flow and compared a separate React client. The developer explicitly selected this approach over Leptos.
-- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors).
+- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge).
 - **Looking back:** Pending demo experience.
 
 ### D2. Author each goal's required skills
@@ -33,7 +33,7 @@
 - **Choice:** For the initial FastAPI service goal, require Python (75) and FastAPI (430). Compute gaps against the supplied goal.
 - **Why:** The result is explainable and repeatable. Each additional goal needs someone to select its requirements.
 - **Agent's role:** Codex inspected the taxonomy, pointed out the JSON/JavaScript relationship and proposed a concrete FastAPI goal. The developer approved explicit requirements and asked that the example remain replaceable.
-- **Commits:** `927d1af`, `6b18a19` (goal initialization contract).
+- **Commits:** `927d1af`, `6b18a19` (goal initialization contract), `32907a8` (review merge).
 - **Looking back:** Pending experience with further goals.
 
 ### D3. Use short-lived feature branches and scoped Conventional Commits
@@ -57,7 +57,7 @@
 - **Choice:** Maintain the handbook outside the submission repository with source walkthroughs, practice and verified commit references.
 - **Why:** The developer gets a durable learning record. Keeping it synchronized costs time each increment.
 - **Agent's role:** The developer requested the handbook. Codex created it and the agent instruction. The developer relayed OpenCode's finding and requested this retrospective correction.
-- **Commits:** Original implementation `7d63f85` (untagged). Corrective documentation `44d87cb` carries the D4 trailer.
+- **Commits:** Original implementation `7d63f85` (untagged). Corrective documentation `44d87cb` and review merge `32907a8` carry the D4 trailer.
 - **Looking back:** Preserve the original history and link this correction prospectively.
 
 ## Anything else
