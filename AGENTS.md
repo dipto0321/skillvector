@@ -99,3 +99,5 @@ The developer is experienced with TypeScript and Python but new to Rust.
 Teach only the Rust concepts relevant to the current implementation. Use TypeScript or Python comparisons when helpful.
 
 The developer must be able to understand and explain every significant architectural decision.
+
+Maintain the developer's private `../RUST_ENGINEERING_HANDBOOK.md` outside Git and separate from the official worklog. For each approved increment, teach the minimum concepts up front, then sync its learning module to the verified source and actual commit hashes. Include code walkthroughs, execution flow, trade-offs, observed debugging lessons, independent practice, assessment and official references. Request permission for external writes. Report learning progress without making exercises a prerequisite for development.
