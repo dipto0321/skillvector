@@ -8,7 +8,7 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
-    http::{StatusCode, header::HeaderName},
+    http::{HeaderMap, StatusCode, header::HeaderName},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
 };
@@ -300,10 +300,14 @@ impl Panel {
             retry: false,
         }
     }
-    fn response(self) -> Result<Response, Error> {
+    fn response(self, fragment: bool) -> Result<Response, Error> {
         Ok((
             [(axum::http::header::CACHE_CONTROL, "no-store")],
-            page(CoachPage { coach: self })?,
+            if fragment {
+                page(CoachContent { coach: self })?
+            } else {
+                page(CoachPage { coach: self })?
+            },
         )
             .into_response())
     }
@@ -320,6 +324,11 @@ impl Panel {
 struct CoachPage {
     coach: Panel,
 }
+#[derive(Template)]
+#[template(path = "coach_content.html")]
+struct CoachContent {
+    coach: Panel,
+}
 #[derive(Deserialize)]
 struct Generate {
     stamp: String,
@@ -328,29 +337,40 @@ struct Generate {
 async fn generate<P: Provider>(
     State((pool, provider, slots)): State<(SqlitePool, P, Arc<Semaphore>)>,
     Path(id): Path<i64>,
+    headers: HeaderMap,
     Form(form): Form<Generate>,
 ) -> Result<Response, Error> {
     let (profile, entries) = storage::workspace(&pool, id).await?;
     let path = plan(&entries, RULES)
         .map_err(|message| Error(StatusCode::INTERNAL_SERVER_ERROR, message))?;
+    let fragment = headers
+        .get("hx-request")
+        .is_some_and(|value| value == "true");
     let mut coach = Panel::new(&profile, &entries, &path);
     if form.stamp != coach.stamp {
-        return coach.stale().response();
+        return coach.stale().response(fragment);
     }
     let Some(ctx) = Context::current(&profile, &entries, &path) else {
-        return coach.response();
+        return coach.response(fragment);
     };
     let Ok(_permit) = slots.try_acquire() else {
         coach.message =
             "A coaching request is already running. Wait for it to finish before retrying.".into();
         coach.retry = true;
-        return coach.response();
+        return coach.response(fragment);
     };
     let result = provider.generate(&ctx).await;
     let (latest, rows) = storage::workspace(&pool, id).await?;
     if coach::stamp(&latest, &rows) != coach.stamp {
-        return coach.stale().response();
+        return coach.stale().response(fragment);
     }
+    let result = result.and_then(|advice| {
+        if advice.references_blocked_practice(&path) {
+            Err(coach::Failure::Invalid)
+        } else {
+            Ok(advice)
+        }
+    });
     coach.advice = Some(match result {
         Ok(advice) => {
             coach.message = "AI-generated guidance from Groq.".into();
@@ -362,7 +382,7 @@ async fn generate<P: Provider>(
             ctx.fallback(path.next.unwrap_or("this skill"))
         }
     });
-    coach.response()
+    coach.response(fragment)
 }
 
 #[cfg(test)]

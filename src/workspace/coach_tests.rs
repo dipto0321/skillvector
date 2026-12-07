@@ -14,6 +14,7 @@ struct Recording {
     started: Arc<Notify>,
     release: Arc<Notify>,
     fail: bool,
+    exercise: Option<String>,
 }
 impl Provider for Recording {
     async fn generate(&self, context: &Context) -> Result<Guidance, Failure> {
@@ -32,7 +33,11 @@ impl Provider for Recording {
             strategy: "<script>privateExample()</script>".into(),
             rationale: "Practice".into(),
             objectives: vec!["An objective".into()],
-            exercises: vec!["One exercise".into()],
+            exercises: vec![
+                self.exercise
+                    .clone()
+                    .unwrap_or_else(|| "One exercise".into()),
+            ],
             criteria: vec!["Two test cases".into()],
         })
     }
@@ -66,13 +71,17 @@ async fn post_coach(app: Router, id: i64, stamp: String) -> String {
         .oneshot(
             Request::post(format!("/profiles/{id}/coach"))
                 .header("content-type", "application/x-www-form-urlencoded")
+                .header("HX-Request", "true")
                 .body(Body::from(format!("stamp={stamp}")))
                 .unwrap(),
         )
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
-    String::from_utf8(to_bytes(res.into_body(), 200_000).await.unwrap().to_vec()).unwrap()
+    let body =
+        String::from_utf8(to_bytes(res.into_body(), 200_000).await.unwrap().to_vec()).unwrap();
+    assert!(body.starts_with("<div id=\"coach-content\">") && !body.contains("<html"));
+    body
 }
 #[tokio::test]
 async fn guidance_tracks_persisted_inputs_and_preserves_learner_state() {
@@ -116,11 +125,7 @@ async fn guidance_tracks_persisted_inputs_and_preserves_learner_state() {
     storage::edit_skill(&pool, id, 430, "required", Level::Advanced)
         .await
         .unwrap();
-    assert!(
-        post_coach(app.clone(), id, stamp)
-            .await
-            .contains("context changed")
-    );
+    assert_stale(&post_coach(app.clone(), id, stamp).await);
     post_coach(app, id, snapshot(&pool, id).await).await;
     let inputs = provider.inputs.lock().await;
     assert_eq!(inputs.len(), 2);
@@ -146,6 +151,15 @@ async fn guidance_tracks_persisted_inputs_and_preserves_learner_state() {
     assert_eq!(
         inputs[1]["known"][0],
         serde_json::json!(["Python", "Beginner"])
+    );
+    assert_eq!(inputs[0]["requirements"][1]["blocked"], true);
+    assert_eq!(
+        inputs[1]["requirements"][0]["studied_through"],
+        "Intermediate"
+    );
+    assert_eq!(
+        inputs[1]["requirements"][0]["recorded_proficiency"],
+        "Beginner"
     );
     assert_eq!(inputs[1]["cleared"], 1);
 }
@@ -191,6 +205,68 @@ async fn concurrent_edit_discards_delayed_result_and_duplicate_submission() {
         .unwrap();
     provider.release.notify_one();
     let result = delayed.await.unwrap();
-    assert!(result.contains("context changed") && !result.contains("privateExample"));
+    assert_stale(&result);
     assert_eq!(provider.inputs.lock().await.len(), 1);
+}
+
+fn assert_stale(body: &str) {
+    assert!(body.contains("role=\"status\" id=\"coach-status\">Your learning context changed."));
+    assert!(
+        body.contains("id=\"coach-recover\"")
+            && !body.contains("id=\"coach-form\"")
+            && !body.contains("id=\"coach-advice\"")
+            && !body.contains("<h3>")
+    );
+}
+#[tokio::test]
+async fn future_skill_exercise_yields_current_milestone_practice() {
+    let (_dir, pool, id) = fixture().await;
+    for skill in [75, 430] {
+        storage::edit_skill(&pool, id, skill, "required", Level::Intermediate)
+            .await
+            .unwrap();
+    }
+    let app = routes_with_provider(
+        pool.clone(),
+        Recording {
+            exercise: Some("Build a service with FastAPI.".into()),
+            ..Recording::default()
+        },
+    );
+    let html = post_coach(app, id, snapshot(&pool, id).await).await;
+    assert!(
+        html.contains("Local guidance")
+            && html.contains("SQL experience")
+            && html.contains("small Python example")
+    );
+    assert!(
+        html.contains("expected and actual output")
+            && !html.contains("Build a service with FastAPI")
+    );
+}
+
+#[tokio::test]
+async fn native_stale_post_returns_a_full_recovery_page() {
+    let (_dir, pool, id) = fixture().await;
+    let app = routes(pool);
+    let response = app
+        .oneshot(
+            Request::post(format!("/profiles/{id}/coach"))
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from("stamp=obsolete"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let html = String::from_utf8(
+        to_bytes(response.into_body(), 200_000)
+            .await
+            .unwrap()
+            .to_vec(),
+    )
+    .unwrap();
+    assert!(html.starts_with("<!doctype html>") && html.contains("<main>"));
+    assert_stale(&html);
+    assert!(html.contains(&format!("id=\"coach-recover\" href=\"/profiles/{id}\"")));
 }

@@ -23,7 +23,7 @@ Open a learner workspace and choose **Generate AI guidance** at the next actiona
 
 For a new checkout, copy `.env.example` to `.env` only if you have no local configuration yet (`cp -n .env.example .env`). Set `GROQ_API_KEY` locally. Keep the placeholder in the tracked example. Set `GROQ_MODEL` to select another chat model. An absent model setting defaults to `openai/gpt-oss-120b`. At startup dotenvy reads the working directory’s `.env` before Tokio starts. Explicit process variables take precedence, including an explicitly empty key. Restart after changing configuration.
 
-Run `cargo run --locked` and open <http://127.0.0.1:3000/profiles>. For an isolated demo, first set `export SKILLPATH_DB="$(mktemp -d)/coach.sqlite"` in the same shell. To try the local fallback, stop the process and run `GROQ_API_KEY='' cargo run --locked` with that database. Reopen the workspace after restarting.
+Run `cargo run --locked` and open <http://127.0.0.1:3000/profiles>. For an isolated demo, first set `export SKILLPATH_DB="$(mktemp -d)/coach.sqlite"` in the same shell. To try the local fallback, stop the process and run `GROQ_API_KEY='' cargo run --locked` with that database. Reopen the workspace after restarting. To restore file-based credentials after that one-command override, stop the process and run the original command again. An empty key exported in your shell must first be unset.
 
 ### Provider behavior
 
@@ -31,7 +31,7 @@ The default model supports strict JSON Schema on Groq’s chat completions API. 
 
 Groq receives years of experience, goal type, technical vocabulary matched locally in the goal and summary, proficiency and target levels, and current progress. Each topic, requirement and known-skill list is capped at 12. The current milestone is included independently. Names, database IDs and raw profile prose stay local. Custom labels are represented as “custom skill,” which limits the specificity of remote guidance.
 
-The local server allows one in-flight generation. Requests allow 18 seconds, 2,048 output tokens and a 32 KiB response. Retries require a button press. Missing configuration, authentication and network failures, provider limits and unusable output show labeled local guidance for the current milestone. A changed context discards the result. Empty and completed paths skip generation. Coaching results last for the current view.
+The local server allows one in-flight generation. Requests allow 18 seconds, 2,048 output tokens and a 32 KiB response. Retries require a button press. Missing configuration, authentication and network failures, provider limits and unusable output show labeled local guidance for the current milestone. A changed context discards the result. Empty and completed paths skip generation. Coaching results last for the current view. On adapter failures, the local server writes the error category, HTTP status if received, elapsed milliseconds and a recognized Groq request ID if present to stderr. Record these fields when investigating a failed manual attempt.
 
 ### Verify without Groq
 

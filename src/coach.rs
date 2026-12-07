@@ -30,6 +30,14 @@ pub(crate) enum Failure {
     Timeout,
     #[error("The provider could not be reached. Check your connection.")]
     Network,
+    #[error("Groq denied access. Check the model permissions for the configured key.")]
+    Permission,
+    #[error("Groq rejected this request. Check model availability and request compatibility.")]
+    Rejected,
+    #[error("The provider response exceeded the coach size limit.")]
+    Oversized,
+    #[error("The provider reached the output token limit before finishing guidance.")]
+    Truncated,
     #[error("Groq could not serve this request. Check the model or try later.")]
     Provider,
     #[error("The provider returned incomplete or unusable guidance.")]
@@ -47,9 +55,18 @@ pub(crate) struct Context {
     proficiency: Option<Level>,
     previous_study: Option<Level>,
     known: Vec<(String, Level)>,
-    requirements: Vec<(String, Level)>,
+    requirements: Vec<Requirement>,
     cleared: usize,
     total: usize,
+}
+
+#[derive(Serialize)]
+struct Requirement {
+    skill: String,
+    target: Level,
+    recorded_proficiency: Option<Level>,
+    studied_through: Option<Level>,
+    blocked: bool,
 }
 
 // Use whole technical terms from a trusted vocabulary. Arbitrary free text,
@@ -78,11 +95,7 @@ fn topics(text: &str, entries: &[Entry]) -> Vec<String> {
         if needle.is_empty() {
             continue;
         }
-        if words.match_indices(&needle).any(|(i, _)| {
-            !words[..i].ends_with(char::is_alphanumeric)
-                && !words[i + needle.len()..].starts_with(char::is_alphanumeric)
-        }) && !matches.iter().any(|seen| seen == term)
-        {
+        if contains_term(&words, &needle) && !matches.iter().any(|seen| seen == term) {
             matches.push(term.to_owned());
             if matches.len() == 12 {
                 break;
@@ -90,6 +103,12 @@ fn topics(text: &str, entries: &[Entry]) -> Vec<String> {
         }
     }
     matches
+}
+fn contains_term(text: &str, term: &str) -> bool {
+    text.match_indices(term).any(|(i, _)| {
+        !text[..i].ends_with(char::is_alphanumeric)
+            && !text[i + term.len()..].starts_with(char::is_alphanumeric)
+    })
 }
 fn label(entry: &Entry) -> String {
     if entry.id > 0 {
@@ -127,7 +146,13 @@ impl Context {
                 .steps
                 .iter()
                 .take(12)
-                .map(|s| (label(s.entry), s.target))
+                .map(|s| Requirement {
+                    skill: label(s.entry),
+                    target: s.target,
+                    recorded_proficiency: s.entry.known,
+                    studied_through: s.entry.studied,
+                    blocked: !s.ready && !s.cleared,
+                })
                 .collect(),
             cleared: path.cleared,
             total: path.steps.len(),
@@ -135,16 +160,15 @@ impl Context {
     }
     pub fn fallback(&self, milestone: &str) -> Guidance {
         let base = self
-            .known
+            .experience_topics
             .first()
-            .map(|(s, l)| format!("a {l} {s} task"))
-            .unwrap_or_else(|| "a small worked example".into());
-        let goal = self.goal_topics.join(" + ");
-        let goal = if goal.is_empty() {
-            self.goal_type.clone()
-        } else {
-            format!("{goal} {}", self.goal_type)
-        };
+            .or_else(|| self.known.first().map(|(skill, _)| skill))
+            .map(|topic| {
+                format!("Choose a familiar input and expected output from your {topic} experience.")
+            })
+            .unwrap_or_else(|| {
+                "Pick a small example and write down its input and expected output.".into()
+            });
         let exercise = match self.target {
             Level::Beginner => "Follow one example, then reproduce it with a different input.",
             Level::Intermediate => {
@@ -158,11 +182,11 @@ impl Context {
             }
         };
         Guidance {
-            strategy: format!("Start with {base}. Rebuild one part using {milestone} for your {goal} goal."),
+            strategy: format!("Practice one behavior in {milestone}. {base} Use the example as test data."),
             rationale: format!("Your path has cleared {} of {} milestones. This practice targets the next {} milestone.",self.cleared,self.total,self.target),
             objectives: vec![format!("Explain where {milestone} fits in the goal and identify one behavior you can test.")],
-            exercises: vec![format!("Choose one concrete input from {base}. Use {milestone} to implement it. {exercise}")],
-            criteria: vec!["Demonstrate two passing checks and explain one implementation decision without following the example.".into()]
+            exercises: vec![format!("Write a small {milestone} example for the chosen input. {exercise}")],
+            criteria: vec!["Run the example with a typical input and a boundary input. For each, record the expected and actual output and verify that they match.".into()]
         }
     }
 }
@@ -199,6 +223,24 @@ pub(crate) struct Guidance {
     pub criteria: Vec<String>,
 }
 impl Guidance {
+    // A coach can explain a future requirement in the rationale. Practice and
+    // assessment must be possible before that requirement becomes actionable.
+    pub fn references_blocked_practice(&self, path: &Plan<'_>) -> bool {
+        let practice = self
+            .objectives
+            .iter()
+            .chain(&self.exercises)
+            .chain(&self.criteria)
+            .map(|s| s.to_lowercase())
+            .collect::<Vec<_>>();
+        path.steps
+            .iter()
+            .filter(|s| !s.ready && !s.cleared)
+            .any(|s| {
+                let needle = s.entry.name.to_lowercase();
+                practice.iter().any(|item| contains_term(item, &needle))
+            })
+    }
     fn valid(&self) -> bool {
         let text = |s: &str| {
             !s.trim().is_empty() && s.chars().count() <= 600 && !s.chars().any(char::is_control)
