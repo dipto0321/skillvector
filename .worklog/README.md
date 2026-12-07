@@ -105,7 +105,7 @@
 - **Choice:** Topologically sort confirmed requirements with a stable name and ID tie-break. Validate rule endpoints and cycles. Start with Python before FastAPI when both are confirmed.
 - **Why:** Each ordering constraint can be explained. Coverage depends on authored rules.
 - **Agent's role:** Codex proposed the rule and planner. The developer approved data-driven rules and limited initial coverage.
-- **Commits:** Pending implementation reference.
+- **Commits:** `15f732d`.
 - **Looking back:** Tests cover inactive cycles, independent steps and multiple prerequisites.
 
 ### D9. Preserve study credit by profile, skill and level
@@ -117,7 +117,7 @@
 - **Choice:** Store completions separately from self-assessed proficiency. Count only current requirements. Recheck targets and dependencies under a SQLite write reservation before recording new study.
 - **Why:** A completed level survives removal and can cover lower targets. Higher targets keep their own study requirement. Full historical path layouts are unavailable.
 - **Agent's role:** Codex proposed stable keys and derived paths. The developer required idempotence, transactional validation and distinct proficiency tracking.
-- **Commits:** Pending implementation reference.
+- **Commits:** `15f732d`.
 - **Looking back:** Concurrent replay and reopening a temporary database preserved progress in the HTTP tests.
 
 ## Anything else
