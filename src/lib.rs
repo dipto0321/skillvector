@@ -1,4 +1,5 @@
 mod domain;
+pub mod storage;
 
 use std::{io, sync::Arc};
 

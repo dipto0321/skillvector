@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Stack you built in | Rust, Tokio, Axum, Askama, HTMX |
+| Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
 | Coding agent(s) and model(s) | Codex (GPT-6 for Increment 1 implementation) |
 | LLM used in the agent feature | None yet |
@@ -59,6 +59,42 @@
 - **Agent's role:** The developer requested the handbook. Codex created it and the agent instruction. The developer relayed OpenCode's finding and requested this retrospective correction.
 - **Commits:** Original implementation `7d63f85` (untagged). Corrective documentation `44d87cb` and review merge `32907a8` carry the D4 trailer.
 - **Looking back:** Preserve the original history and link this correction prospectively.
+
+### D5. Persist the local workspace in SQLite with SQLx
+
+- **When:** 7 December 2026 (numbered hackathon day unconfirmed for D5–D7).
+- **Area:** Storage
+- **Context:** Profiles and edits must survive restarts without a database service.
+- **Options considered:** JSON snapshots, PostgreSQL, SQLite with migrations and a pool.
+- **Choice:** SQLite/SQLx, one goal on each profile, foreign-keyed skill memberships. Positive supplied IDs and negative custom IDs share one catalog.
+- **Why:** Constraints and atomic writes simplify local persistence. One editable goal avoids goal history and shared custom names suit a trusted local workspace.
+- **Agent's role:** Developer approved SQLite/SQLx and migrations. Codex selected the schema and ID ranges.
+- **Commits:** Pending.
+- **Looking back:** Reassess one-goal scope when planning paths.
+
+### D6. Compare confirmed skills at four ordered levels
+
+- **When:** 7 December 2026.
+- **Area:** Domain
+- **Context:** Knowing a skill by name alone cannot identify an underqualified learner.
+- **Options considered:** Presence only, arbitrary numeric scores, four named ordered levels.
+- **Choice:** Compare Beginner through Expert by stable skill ID; classify each confirmed requirement as missing, insufficient or satisfied, in catalog name and ID order.
+- **Why:** Transparent comparisons and stable demo results; the scale is a product convention.
+- **Agent's role:** Developer proposed the scale; Codex maps it to an ordered Rust enum and checked SQLite values.
+- **Commits:** Pending.
+- **Looking back:** Self-assessment is coarse but reproducible.
+
+### D7. Discover candidates by traversing taxonomy ancestors
+
+- **When:** 7 December 2026.
+- **Area:** Graph discovery; extends D2.
+- **Context:** OpenCode found that the preview only checked parent references.
+- **Options considered:** Infer compulsory prerequisites, include broad sibling suggestions, or offer ancestors with their source as evidence.
+- **Choice:** Walk parent chains from selected or confirmed official skills, deduplicate candidates and let learners accept or dismiss them. Gap analysis reads confirmed requirements only.
+- **Why:** A short explanation can be traced to the supplied graph. Root skills may have no suggestions.
+- **Agent's role:** Developer approved graph-guided discovery; Codex selected bounded ancestor traversal over broader matching.
+- **Commits:** Pending.
+- **Looking back:** Revisit suggestion relevance after manual review.
 
 ## Anything else
 
