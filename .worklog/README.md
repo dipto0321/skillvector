@@ -129,7 +129,7 @@
 - **Choice:** Use Reqwest with a typed Groq adapter, strict JSON Schema on the verified default model, local validation and deterministic guidance on failure. Extract technical vocabulary locally.
 - **Why:** Learner names, identifiers and arbitrary private prose stay local. Unrecognized terms lose nuance. Model overrides may produce invalid JSON.
 - **Agent's role:** Developer approved Groq, limits, advisory scope and fallback. Codex checked model documentation and designed the context projection and response checks.
-- **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation).
+- **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation), `fb2cd7e` (sanitized startup warning).
 - **Looking back:** Browser QA saw live Python and FastAPI success and one unexplained HTTP fallback after restoring configuration. Codex added bounded diagnostics, separate study and proficiency fields, and a fallback for exercises naming blocked skills. The model and manual retry policy are unchanged.
 
 ### D11. Recheck coaching against the current workspace
@@ -152,4 +152,4 @@ Increment 3 passed all 11 core browser scenarios, restart-persistence checks, ac
 
 Increment 3 was independently reviewed by OpenCode and passed browser acceptance, restart-persistence, and accessibility verification. Review found no P0–P2 findings. The deferred P3 was inaccurate D1/D8 attribution in d5efddf trailers; those historical trailers remain unchanged, and the decision references above were corrected. Final response contract assertions were added in 35cd78b. Non-fast-forward merge into main: c4bc621 (parents f9c4335 and 35cd78b).
 
-Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved with minor issues. Live Groq recovery, stale-tab and in-flight changes, keyboard focus, fallback and learner state protection passed. The original transient HTTP failure remains unexplained. The separate path panel may stay stale until reopening. Sampled advisory guidance included an invalid uvicorn command and omitted completed study context. Possible nested live-region announcements are deferred to UI polish.
+Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved with minor issues. Live Groq recovery, stale-tab and in-flight changes, keyboard focus, fallback and learner state protection passed. The original transient HTTP failure remains unexplained. The separate path panel may stay stale until reopening. Sampled advisory guidance included an invalid uvicorn command and omitted completed study context. Possible nested live-region announcements are deferred to UI polish. Final local gates passed formatting, compilation, strict Clippy, 29 Rust tests and four JavaScript tests.
