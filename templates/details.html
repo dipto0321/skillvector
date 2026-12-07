@@ -1,0 +1,5 @@
+<label>Display name <input name="name" required maxlength="80" value="{{ profile.name }}"></label>
+<label>Years of experience <input name="years" type="number" min="0" max="80" required value="{{ profile.years }}"></label>
+<label>Experience summary <textarea name="summary" maxlength="500">{{ profile.summary }}</textarea></label>
+<label>Goal title <input name="goal_title" required maxlength="120" value="{{ profile.goal_title }}"></label>
+<label>Goal type <select name="goal_type">{% for kind in ["project","role","stack"] %}<option {% if profile.goal_type == *kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}</select></label>
