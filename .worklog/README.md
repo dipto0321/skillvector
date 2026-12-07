@@ -21,7 +21,7 @@
 - **Choice:** Render the page and the gap preview on the server. Use HTMX to replace the preview after submission.
 - **Why:** A single Rust server and HTML form keep the build simple and help us deliver quickly. Each preview requires a server round trip.
 - **Agent's role:** The developer proposed the stack. Codex outlined the request flow and compared a separate React client. The developer explicitly selected this approach over Leptos.
-- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge), `1509443` (workspace), `d5efddf` (keyboard focus and labels).
+- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge), `1509443` (workspace).
 - **Looking back:** Pending demo experience.
 
 ### D2. Author each goal's required skills
@@ -105,7 +105,7 @@
 - **Choice:** Topologically sort confirmed requirements with a stable name and ID tie-break. Validate rule endpoints and cycles. Start with Python before FastAPI when both are confirmed.
 - **Why:** Each ordering constraint can be explained. Coverage depends on authored rules.
 - **Agent's role:** Codex proposed the rule and planner. The developer approved data-driven rules and limited initial coverage.
-- **Commits:** `15f732d`, `d5efddf` (prerequisite status).
+- **Commits:** `15f732d`.
 - **Looking back:** Tests cover inactive cycles, independent steps and multiple prerequisites.
 
 ### D9. Preserve study credit by profile, skill and level
@@ -124,4 +124,4 @@
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.
 
-Increment 3 passed all 11 functional browser scenarios. Acceptance identified keyboard focus loss on requirement updates, ambiguous control names and prerequisite copy. The follow-up uses stable HTMX focus IDs, skill-specific names and per-prerequisite status.
+Increment 3 passed all 11 core browser scenarios, restart-persistence checks, accessibility verification, and independent OpenCode review. Review found no P0–P2 issues. Deferred P3 documentation issue: historical commit d5efddf carries D1 and D8 trailers, although its focus, labels, and prerequisite-status edits do not implement those decisions. The original trailers remain in history. This correction removes d5efddf from D1 and D8 implementation references without rewriting the commit.

@@ -309,6 +309,12 @@ async fn study_credit_survives_replanning_and_restart() {
     ] {
         assert_eq!(request(&app, url, Some(form)).await.0, status);
     }
+    let (blocked_status, _, _, blocked_message) = request(&app, complete, Some(fastapi)).await;
+    assert_eq!(blocked_status, StatusCode::CONFLICT);
+    assert_eq!(
+        blocked_message.as_deref(),
+        Some("This step is no longer actionable at that target. Refresh the path.")
+    );
     assert!(
         request(&app, "/profiles/1", None)
             .await
@@ -382,7 +388,9 @@ async fn requirement_controls_keep_focus_ids_and_skill_names_across_updates() {
         )
         .await;
         assert_eq!(status, 303);
+        assert_eq!(location, "/profiles/1?saved=true&changed=75");
         let page = request(&app, &location, None).await.1;
+        assert!(page.contains(&format!("Updated path for Python: target {level}")));
         for control in [
             r#"<select id="requirement-75-level" aria-label="Level for Python requirement""#,
             r#"<button id="requirement-75-update" aria-label="Update Python requirement""#,
