@@ -287,3 +287,116 @@ async fn membership_edits_are_unique_ordered_and_scoped_to_one_learner() {
             .contains("Example tool · Insufficient")
     );
 }
+
+#[tokio::test]
+async fn study_credit_survives_replanning_and_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("progress.db");
+    let pool = skillpath::storage::open(&file).await.unwrap();
+    let app = skillpath::workspace_routes(pool.clone());
+    for _ in 0..2 {
+        assert_eq!(request(&app, "/profiles", Some(PROFILE)).await.0, 303);
+    }
+    let edit = "/profiles/1/skills";
+    let complete = "/profiles/1/complete";
+    let python = "skill=75&level=Intermediate";
+    let fastapi = "skill=430&level=Beginner";
+    for (url, form, status) in [
+        (edit, "skill=430&action=required&level=Beginner", 303),
+        (edit, "skill=75&action=required&level=Intermediate", 303),
+        (complete, fastapi, 409),
+        (complete, "skill=75&level=Beginner", 409),
+    ] {
+        assert_eq!(request(&app, url, Some(form)).await.0, status);
+    }
+    let (blocked_status, _, _, blocked_message) = request(&app, complete, Some(fastapi)).await;
+    assert_eq!(blocked_status, StatusCode::CONFLICT);
+    assert_eq!(
+        blocked_message.as_deref(),
+        Some("This step is no longer actionable at that target. Refresh the path.")
+    );
+    assert!(
+        request(&app, "/profiles/1", None)
+            .await
+            .1
+            .contains("Prerequisite unmet: Python · Intermediate.")
+    );
+    let (a, b) = tokio::join!(
+        request(&app, complete, Some(python)),
+        request(&app, complete, Some(python))
+    );
+    assert_eq!((a.0.as_u16(), b.0.as_u16()), (303, 303));
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM study_completions")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 1);
+    let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains("Next study step: <strong>FastAPI"));
+    assert!(page.contains("Python · Missing"));
+    assert!(page.contains("Prerequisite satisfied: Python · Intermediate."));
+    for (url, form, status) in [
+        (edit, "skill=75&action=required&level=Advanced", 303),
+        (complete, python, 409),
+        (complete, fastapi, 409),
+        (edit, "skill=75&action=remove-required", 303),
+        (complete, python, 409),
+    ] {
+        assert_eq!(request(&app, url, Some(form)).await.0, status);
+    }
+    let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains("0 of 1 current milestones"));
+    assert!(page.contains("Retained study outside the current path: Python through Intermediate"));
+    assert_eq!(request(&app, complete, Some(fastapi)).await.0, 303);
+    drop(app);
+    pool.close().await;
+    let pool = skillpath::storage::open(&file).await.unwrap();
+    let app = skillpath::workspace_routes(pool);
+    for (profile, expected) in [(1, "2 of 2"), (2, "0 of 1")] {
+        assert_eq!(
+            request(
+                &app,
+                &format!("/profiles/{profile}/skills"),
+                Some("skill=75&action=required&level=Beginner")
+            )
+            .await
+            .0,
+            303
+        );
+        assert!(
+            request(&app, &format!("/profiles/{profile}"), None)
+                .await
+                .1
+                .contains(&format!("{expected} current milestones"))
+        );
+    }
+}
+
+#[tokio::test]
+async fn requirement_controls_keep_focus_ids_and_skill_names_across_updates() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = skillpath::storage::open(&dir.path().join("focus.db"))
+        .await
+        .unwrap();
+    let app = skillpath::workspace_routes(pool);
+    request(&app, "/profiles", Some(PROFILE)).await;
+    for level in ["Beginner", "Advanced"] {
+        let (status, _, location, _) = request(
+            &app,
+            "/profiles/1/skills",
+            Some(&format!("skill=75&action=required&level={level}")),
+        )
+        .await;
+        assert_eq!(status, 303);
+        assert_eq!(location, "/profiles/1?saved=true&changed=75");
+        let page = request(&app, &location, None).await.1;
+        assert!(page.contains(&format!("Updated path for Python: target {level}")));
+        for control in [
+            r#"<select id="requirement-75-level" aria-label="Level for Python requirement""#,
+            r#"<button id="requirement-75-update" aria-label="Update Python requirement""#,
+            r#"<button aria-label="Remove Python requirement""#,
+        ] {
+            assert_eq!(page.matches(control).count(), 1);
+        }
+    }
+}

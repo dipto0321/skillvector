@@ -1,5 +1,6 @@
 mod analysis;
 mod domain;
+mod planning;
 mod workspace;
 pub use workspace::routes as workspace_routes;
 pub mod storage;

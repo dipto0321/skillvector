@@ -96,6 +96,32 @@
 - **Commits:** `1509443`, `288a89c`, `c6d06d5`, `21f5e0a` (merge).
 - **Looking back:** Revisit suggestion relevance after manual review.
 
+### D8. Order confirmed milestones with authored prerequisites
+
+- **When:** 7 December 2026.
+- **Area:** Learning path.
+- **Context:** Taxonomy parents suggest related skills. Learners control the confirmed requirements.
+- **Options considered:** Infer prerequisites from taxonomy parents or author explicit ordering rules.
+- **Choice:** Topologically sort confirmed requirements with a stable name and ID tie-break. Validate rule endpoints and cycles. Start with Python before FastAPI when both are confirmed.
+- **Why:** Each ordering constraint can be explained. Coverage depends on authored rules.
+- **Agent's role:** Codex proposed the rule and planner. The developer approved data-driven rules and limited initial coverage.
+- **Commits:** `15f732d`.
+- **Looking back:** Tests cover inactive cycles, independent steps and multiple prerequisites.
+
+### D9. Preserve study credit by profile, skill and level
+
+- **When:** 7 December 2026.
+- **Area:** Progress and replanning.
+- **Context:** Editing a requirement can retire a milestone or raise its target.
+- **Options considered:** Persist path snapshots or recompute from current requirements and durable completion facts.
+- **Choice:** Store completions separately from self-assessed proficiency. Count only current requirements. Recheck targets and dependencies under a SQLite write reservation before recording new study.
+- **Why:** A completed level survives removal and can cover lower targets. Higher targets keep their own study requirement. Full historical path layouts are unavailable.
+- **Agent's role:** Codex proposed stable keys and derived paths. The developer required idempotence, transactional validation and distinct proficiency tracking.
+- **Commits:** `15f732d`.
+- **Looking back:** Concurrent replay and reopening a temporary database preserved progress in the HTTP tests.
+
 ## Anything else
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.
+
+Increment 3 passed all 11 core browser scenarios, restart-persistence checks, accessibility verification, and independent OpenCode review. Review found no P0–P2 issues. Deferred P3 documentation issue: historical commit d5efddf carries D1 and D8 trailers, although its focus, labels, and prerequisite-status edits do not implement those decisions. The original trailers remain in history. This correction removes d5efddf from D1 and D8 implementation references without rewriting the commit.

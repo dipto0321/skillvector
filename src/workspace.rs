@@ -1,5 +1,6 @@
 use crate::{
     analysis::{Entry, Level, Suggestion, suggestions},
+    planning::{Plan, RULES, plan},
     storage::{self, Details, Profile},
 };
 use askama::Template;
@@ -19,6 +20,7 @@ pub fn routes(pool: SqlitePool) -> Router {
         .route("/profiles/{id}", get(show).post(update))
         .route("/profiles/{id}/skills", post(edit))
         .route("/profiles/{id}/custom", post(custom))
+        .route("/profiles/{id}/complete", post(complete))
         .layer(DefaultBodyLimit::max(8192))
         .with_state(pool)
 }
@@ -114,12 +116,15 @@ struct Filter {
     #[serde(default)]
     q: String,
     target: Option<i64>,
+    changed: Option<i64>,
     #[serde(default)]
     saved: bool,
 }
 #[derive(Template)]
 #[template(path = "workspace.html")]
 struct Workspace<'a> {
+    path: Plan<'a>,
+    changed: Option<&'a Entry>,
     has_known: bool,
     has_required: bool,
     profile: Profile,
@@ -150,6 +155,11 @@ async fn show(
         .filter(|entry| entry.name.to_lowercase().contains(&needle))
         .collect();
     page(Workspace {
+        changed: entries
+            .iter()
+            .find(|entry| Some(entry.id) == filter.changed),
+        path: plan(&entries, RULES)
+            .map_err(|message| Error(StatusCode::INTERNAL_SERVER_ERROR, message))?,
         has_known: entries.iter().any(|entry| entry.known.is_some()),
         has_required: entries.iter().any(|entry| entry.required.is_some()),
         profile,
@@ -190,7 +200,10 @@ async fn edit(
         (_, value) => value.unwrap_or(Level::Beginner),
     };
     storage::edit_skill(&pool, id, data.skill, &data.action, level).await?;
-    Ok(saved(id))
+    Ok(Redirect::to(&format!(
+        "/profiles/{id}?saved=true&changed={}",
+        data.skill
+    )))
 }
 #[derive(Deserialize)]
 struct Custom {
@@ -211,5 +224,30 @@ async fn custom(
         ));
     }
     storage::custom(&pool, id, &data.name, &data.action, data.level).await?;
+    Ok(saved(id))
+}
+
+#[derive(Deserialize)]
+struct Completion {
+    skill: i64,
+    level: Level,
+}
+async fn complete(
+    State(pool): State<SqlitePool>,
+    Path(id): Path<i64>,
+    Form(data): Form<Completion>,
+) -> Result<Redirect, Error> {
+    storage::complete(&pool, id, data.skill, data.level)
+        .await
+        .map_err(|error| match error {
+            storage::CompletionError::Database(error) => Error::from(error),
+            storage::CompletionError::InvalidPlan(message) => {
+                Error(StatusCode::INTERNAL_SERVER_ERROR, message)
+            }
+            storage::CompletionError::Stale => Error(
+                StatusCode::CONFLICT,
+                "This step is no longer actionable at that target. Refresh the path.",
+            ),
+        })?;
     Ok(saved(id))
 }

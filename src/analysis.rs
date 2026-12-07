@@ -33,6 +33,7 @@ pub(crate) struct Entry {
     pub parent_id: Option<i64>,
     pub known: Option<Level>,
     pub required: Option<Level>,
+    pub studied: Option<Level>,
     pub dismissed: bool,
 }
 
@@ -98,6 +99,7 @@ mod tests {
             parent_id,
             known: None,
             required: None,
+            studied: None,
             dismissed: false,
         }
     }
