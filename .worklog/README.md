@@ -129,7 +129,7 @@
 - **Choice:** Use Reqwest with a typed Groq adapter, strict JSON Schema on the verified default model, local validation and deterministic guidance on failure. Extract technical vocabulary locally.
 - **Why:** Learner names, identifiers and arbitrary private prose stay local. Unrecognized terms lose nuance. Model overrides may produce invalid JSON.
 - **Agent's role:** Developer approved Groq, limits, advisory scope and fallback. Codex checked model documentation and designed the context projection and response checks.
-- **Commits:** `d9e15b3`.
+- **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation).
 - **Looking back:** Browser QA saw live Python and FastAPI success and one unexplained HTTP fallback after restoring configuration. Codex added bounded diagnostics, separate study and proficiency fields, and a fallback for exercises naming blocked skills. The model and manual retry policy are unchanged.
 
 ### D11. Recheck coaching against the current workspace
@@ -141,7 +141,7 @@
 - **Choice:** Carry a local context stamp from the rendered form, check it before and after generation, and discard obsolete results. Keep advice transient.
 - **Why:** No migration or provider wait inside a transaction. Each generation costs a second workspace read.
 - **Agent's role:** Developer required freshness and read-only behavior. Codex selected optimistic checks and native form support.
-- **Commits:** `d9e15b3`.
+- **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation).
 - **Looking back:** Browser QA reported missing stale feedback and focus loss. HTMX now receives a dedicated fragment. Isolated Chrome with a synthetic provider verified Enter-key recovery for outdated tabs and edits during generation. Independent retest and screen-reader verification remain open.
 
 ## Anything else
