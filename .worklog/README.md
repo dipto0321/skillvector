@@ -129,7 +129,7 @@
 - **Choice:** Use Reqwest with a typed Groq adapter, strict JSON Schema on the verified default model, local validation and deterministic guidance on failure. Extract technical vocabulary locally.
 - **Why:** Learner names, identifiers and arbitrary private prose stay local. Unrecognized terms lose nuance. Model overrides may produce invalid JSON.
 - **Agent's role:** Developer approved Groq, limits, advisory scope and fallback. Codex checked model documentation and designed the context projection and response checks.
-- **Commits:** Pending implementation.
+- **Commits:** `d9e15b3`.
 - **Looking back:** Live provider acceptance is reserved for the developer.
 
 ### D11. Recheck coaching against the current workspace
@@ -141,7 +141,7 @@
 - **Choice:** Carry a local context stamp from the rendered form, check it before and after generation, and discard obsolete results. Keep advice transient.
 - **Why:** No migration or provider wait inside a transaction. Each generation costs a second workspace read.
 - **Agent's role:** Developer required freshness and read-only behavior. Codex selected optimistic checks and native form support.
-- **Commits:** Pending implementation.
+- **Commits:** `d9e15b3`.
 - **Looking back:** Revisit persistent revisions if shared or distributed deployment is needed.
 
 ## Anything else
