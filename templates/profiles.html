@@ -1,0 +1,6 @@
+{% extends "layout.html" %}{% block content %}
+<h1>Learner profiles</h1>
+{% if profiles.is_empty() %}<p>Create a profile to start your learning goal.</p>{% endif %}
+<ul>{% for learner in profiles %}<li><a href="/profiles/{{ learner.id }}">{{ learner.name }}</a> · {{ learner.goal_title }}</li>{% endfor %}</ul>
+<h2>Create a profile</h2><form method="post" action="/profiles">{% include "details.html" %}<button>Create workspace</button></form>
+{% endblock %}
