@@ -21,7 +21,7 @@ Open a learner workspace and choose **Generate AI guidance** at the next actiona
 
 ### Local configuration
 
-For a new checkout, copy `.env.example` to `.env` only if you have no local configuration yet (`cp -n .env.example .env`). Set `GROQ_API_KEY` locally. Keep the placeholder in the tracked example. Set `GROQ_MODEL` to select another chat model. An absent model setting defaults to `openai/gpt-oss-120b`. At startup dotenvy reads the working directory’s `.env` before Tokio starts. Explicit process variables take precedence, including an explicitly empty key. Restart after changing configuration.
+For a new checkout, copy `.env.example` to `.env` only if you have no local configuration yet (`cp -n .env.example .env`). Set `GROQ_API_KEY` locally. Keep the placeholder in the tracked example. Set `GROQ_MODEL` to select another chat model. An absent model setting defaults to `openai/gpt-oss-120b`. At startup dotenvy reads the working directory’s `.env` before Tokio starts. Explicit process variables take precedence, including an explicitly empty key. Restart after changing configuration. If the local configuration file cannot be loaded or parsed, startup emits a fixed warning and coaching uses local guidance.
 
 Run `cargo run --locked` and open <http://127.0.0.1:3000/profiles>. For an isolated demo, first set `export SKILLPATH_DB="$(mktemp -d)/coach.sqlite"` in the same shell. To try the local fallback, stop the process and run `GROQ_API_KEY='' cargo run --locked` with that database. Reopen the workspace after restarting. To restore file-based credentials after that one-command override, stop the process and run the original command again. An empty key exported in your shell must first be unset.
 
@@ -36,3 +36,9 @@ The local server allows one in-flight generation. Requests allow 18 seconds, 2,0
 ### Verify without Groq
 
 Run the checks above from the repository root. Rust tests use injected providers, synthetic keys, ephemeral loopback HTTP servers and temporary SQLite files. They require permission to bind to loopback. JavaScript tests cover workspace feedback. Live quality and account access can be checked separately with an explicitly configured local run.
+
+### Increment 4 acceptance
+
+OpenCode approved the feature with no P0, P1 or P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved the browser retest with minor issues. Live Groq recovery, stale-tab recovery, changes during generation, keyboard focus, fallback and learner state protection passed. The earlier transient Groq HTTP failure remains unexplained.
+
+Generated guidance is advisory and may contain technical inaccuracies. One sampled response included an invalid `uvicorn` command and omitted completed study context. Reopen the workspace to refresh a separate learning-path panel that still shows an earlier milestone. Actual screen-reader announcements remain unverified. Review of possible duplicate announcements from nested live regions is deferred to UI polish.

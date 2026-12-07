@@ -4,7 +4,12 @@ fn main() -> std::io::Result<()> {
     let config_ok = match dotenvy::from_path(".env") {
         Ok(()) => true,
         Err(dotenvy::Error::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => true,
-        Err(_) => false,
+        Err(_) => {
+            eprintln!(
+                "Warning: local configuration could not be loaded. AI coaching will use local guidance."
+            );
+            false
+        }
     };
     run(config_ok)
 }
