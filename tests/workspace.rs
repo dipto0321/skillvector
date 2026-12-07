@@ -309,6 +309,12 @@ async fn study_credit_survives_replanning_and_restart() {
     ] {
         assert_eq!(request(&app, url, Some(form)).await.0, status);
     }
+    assert!(
+        request(&app, "/profiles/1", None)
+            .await
+            .1
+            .contains("Prerequisite unmet: Python · Intermediate.")
+    );
     let (a, b) = tokio::join!(
         request(&app, complete, Some(python)),
         request(&app, complete, Some(python))
@@ -322,6 +328,7 @@ async fn study_credit_survives_replanning_and_restart() {
     let page = request(&app, "/profiles/1", None).await.1;
     assert!(page.contains("Next study step: <strong>FastAPI"));
     assert!(page.contains("Python · Missing"));
+    assert!(page.contains("Prerequisite satisfied: Python · Intermediate."));
     for (url, form, status) in [
         (edit, "skill=75&action=required&level=Advanced", 303),
         (complete, python, 409),
@@ -356,5 +363,32 @@ async fn study_credit_survives_replanning_and_restart() {
                 .1
                 .contains(&format!("{expected} current milestones"))
         );
+    }
+}
+
+#[tokio::test]
+async fn requirement_controls_keep_focus_ids_and_skill_names_across_updates() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = skillpath::storage::open(&dir.path().join("focus.db"))
+        .await
+        .unwrap();
+    let app = skillpath::workspace_routes(pool);
+    request(&app, "/profiles", Some(PROFILE)).await;
+    for level in ["Beginner", "Advanced"] {
+        let (status, _, location, _) = request(
+            &app,
+            "/profiles/1/skills",
+            Some(&format!("skill=75&action=required&level={level}")),
+        )
+        .await;
+        assert_eq!(status, 303);
+        let page = request(&app, &location, None).await.1;
+        for control in [
+            r#"<select id="requirement-75-level" aria-label="Level for Python requirement""#,
+            r#"<button id="requirement-75-update" aria-label="Update Python requirement""#,
+            r#"<button aria-label="Remove Python requirement""#,
+        ] {
+            assert_eq!(page.matches(control).count(), 1);
+        }
     }
 }

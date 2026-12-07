@@ -4,10 +4,16 @@ use std::collections::{HashMap, HashSet};
 // (prerequisite, dependent). Rules apply only when both are confirmed.
 pub(crate) const RULES: &[(i64, i64)] = &[(75, 430)];
 
+pub(crate) struct Prerequisite<'a> {
+    pub name: &'a str,
+    pub target: Level,
+    pub cleared: bool,
+}
+
 pub(crate) struct Step<'a> {
     pub entry: &'a Entry,
     pub target: Level,
-    pub dependencies: Vec<&'a Entry>,
+    pub dependencies: Vec<Prerequisite<'a>>,
     pub cleared: bool,
     pub ready: bool,
 }
@@ -66,7 +72,7 @@ pub(crate) fn plan<'a>(
         .filter(|entry| entry.required.is_some())
         .collect();
     let mut steps = Vec::new();
-    let mut cleared = HashSet::new();
+    let mut cleared = 0;
     let mut next = None;
     for entry in ordered(active, rules)? {
         let Some(target) = entry.required else {
@@ -77,17 +83,18 @@ pub(crate) fn plan<'a>(
             .filter_map(|step: &Step| {
                 rules
                     .contains(&(step.entry.id, entry.id))
-                    .then_some(step.entry)
+                    .then_some(Prerequisite {
+                        name: &step.entry.name,
+                        target: step.target,
+                        cleared: step.cleared,
+                    })
             })
             .collect();
         let done =
             entry.assessment(&target) == Assessment::Satisfied || entry.studied >= Some(target);
-        let ready = !done
-            && dependencies
-                .iter()
-                .all(|dependency| cleared.contains(&dependency.id));
+        let ready = !done && dependencies.iter().all(|dependency| dependency.cleared);
         if done {
-            cleared.insert(entry.id);
+            cleared += 1;
         }
         if ready && next.is_none() {
             next = Some(entry.name.as_str());
@@ -103,7 +110,7 @@ pub(crate) fn plan<'a>(
     Ok(Plan {
         steps,
         next,
-        cleared: cleared.len(),
+        cleared,
     })
 }
 

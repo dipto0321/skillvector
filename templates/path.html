@@ -22,7 +22,7 @@
 {% else %}<p>Upgrade needed from {{ current }} to {{ step.target }}.</p>{% endif %}
 {% else %}<p>Missing from your skill profile.</p>{% endif %}
 {% if let Some(level) = step.entry.studied %}<p>Completed study through {{ level }}.</p>{% endif %}
-{% for dependency in step.dependencies %}<p>Requires {{ dependency.name }} at its confirmed target first.</p>{% endfor %}
+{% for dependency in step.dependencies %}<p>Prerequisite {% if dependency.cleared %}satisfied{% else %}unmet{% endif %}: {{ dependency.name }} · {{ dependency.target }}.</p>{% endfor %}
 {% if step.ready %}
 <form method="post" action="/profiles/{{ profile.id }}/complete" hx-post="/profiles/{{ profile.id }}/complete" hx-select="main" hx-target="main" hx-swap="outerHTML">
 <input type="hidden" name="skill" value="{{ step.entry.id }}"><input type="hidden" name="level" value="{{ step.target }}">

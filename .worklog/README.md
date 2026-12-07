@@ -123,3 +123,5 @@
 ## Anything else
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.
+
+Increment 3 passed all 11 functional browser scenarios. Acceptance identified keyboard focus loss on requirement updates, ambiguous control names and prerequisite copy. The follow-up uses stable HTMX focus IDs, skill-specific names and per-prerequisite status.
