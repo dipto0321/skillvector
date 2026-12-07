@@ -21,7 +21,7 @@
 - **Choice:** Render the page and the gap preview on the server. Use HTMX to replace the preview after submission.
 - **Why:** A single Rust server and HTML form keep the build simple and help us deliver quickly. Each preview requires a server round trip.
 - **Agent's role:** The developer proposed the stack. Codex outlined the request flow and compared a separate React client. The developer explicitly selected this approach over Leptos.
-- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge), `1509443` (workspace).
+- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge), `1509443` (workspace), `d5efddf` (keyboard focus and labels).
 - **Looking back:** Pending demo experience.
 
 ### D2. Author each goal's required skills
@@ -105,7 +105,7 @@
 - **Choice:** Topologically sort confirmed requirements with a stable name and ID tie-break. Validate rule endpoints and cycles. Start with Python before FastAPI when both are confirmed.
 - **Why:** Each ordering constraint can be explained. Coverage depends on authored rules.
 - **Agent's role:** Codex proposed the rule and planner. The developer approved data-driven rules and limited initial coverage.
-- **Commits:** `15f732d`.
+- **Commits:** `15f732d`, `d5efddf` (prerequisite status).
 - **Looking back:** Tests cover inactive cycles, independent steps and multiple prerequisites.
 
 ### D9. Preserve study credit by profile, skill and level
