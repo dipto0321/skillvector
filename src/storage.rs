@@ -99,13 +99,58 @@ pub(crate) async fn workspace(
         .bind(id)
         .fetch_one(&mut *tx)
         .await?;
-    let entries=sqlx::query_as("SELECT s.id,s.name,s.parent_id,k.level AS known,r.level AS required,d.skill_id IS NOT NULL AS dismissed
+    let entries = entries(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok((profile, entries))
+}
+
+async fn entries(
+    connection: &mut sqlx::SqliteConnection,
+    id: i64,
+) -> sqlx::Result<Vec<crate::analysis::Entry>> {
+    sqlx::query_as("SELECT s.id,s.name,s.parent_id,k.level AS known,r.level AS required,d.skill_id IS NOT NULL AS dismissed,
+        (SELECT max(c.level) FROM study_completions c WHERE c.profile_id=?1 AND c.skill_id=s.id) AS studied
         FROM skills s LEFT JOIN memberships k ON k.profile_id=?1 AND k.skill_id=s.id AND k.kind='known'
         LEFT JOIN memberships r ON r.profile_id=?1 AND r.skill_id=s.id AND r.kind='required'
         LEFT JOIN dismissals d ON d.profile_id=?1 AND d.skill_id=s.id ORDER BY s.name COLLATE NOCASE,s.id")
-        .bind(id).fetch_all(&mut *tx).await?;
+        .bind(id).fetch_all(connection).await
+}
+
+pub(crate) enum CompletionError {
+    Database(sqlx::Error),
+    InvalidPlan(&'static str),
+    Stale,
+}
+impl From<sqlx::Error> for CompletionError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+pub(crate) async fn complete(
+    pool: &SqlitePool,
+    profile: i64,
+    skill: i64,
+    target: crate::analysis::Level,
+) -> Result<(), CompletionError> {
+    use crate::planning::{RULES, plan};
+    // Reserve the write lock before reading the state used to authorize this completion.
+    let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+    let rows = entries(&mut tx, profile).await?;
+    let path = plan(&rows, RULES).map_err(CompletionError::InvalidPlan)?;
+    let step = path
+        .steps
+        .iter()
+        .find(|step| step.entry.id == skill && step.target == target)
+        .ok_or(CompletionError::Stale)?;
+    if step.entry.studied < Some(target) {
+        if !step.ready {
+            return Err(CompletionError::Stale);
+        }
+        sqlx::query("INSERT INTO study_completions(profile_id,skill_id,level) VALUES(?,?,?) ON CONFLICT DO NOTHING")
+            .bind(profile).bind(skill).bind(target).execute(&mut *tx).await?;
+    }
     tx.commit().await?;
-    Ok((profile, entries))
+    Ok(())
 }
 
 pub(crate) async fn edit_skill(

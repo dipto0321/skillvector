@@ -1,0 +1,36 @@
+<section aria-labelledby="path-heading">
+<h2 id="path-heading">Learning path</h2>
+<div role="status">
+{% if let Some(entry) = changed %}
+{% if let Some(target) = entry.required %}<p>Updated path for {{ entry.name }}: target {{ target }}, proficiency {{ entry.assessment(*target) }}.{% if let Some(level) = entry.studied %} Study credit retained through {{ level }}.{% endif %}</p>
+{% else %}<p>{{ entry.name }} is outside the current path.</p>{% endif %}
+{% endif %}
+{% if path.steps.is_empty() %}<p>Confirm a requirement to start your learning path.</p>
+{% else %}
+<p>{{ path.cleared }} of {{ path.steps.len() }} current milestones cleared through study or self-assessed proficiency.</p>
+{% if let Some(name) = path.next %}<p>Next study step: <strong>{{ name }}</strong></p>
+{% else %}<p>All current milestones are cleared. Review your self-assessed levels below.</p>{% endif %}
+{% endif %}
+</div>
+{% if !path.steps.is_empty() %}
+<p>Prerequisites come first. Independent steps follow catalog name and skill ID order.</p>
+<ol>
+{% for step in path.steps %}
+<li><strong>{{ step.entry.name }} · {{ step.target }}</strong>
+{% if let Some(current) = step.entry.known %}
+{% if *current >= step.target %}<p>Proficiency satisfied at {{ current }}.</p>
+{% else %}<p>Upgrade needed from {{ current }} to {{ step.target }}.</p>{% endif %}
+{% else %}<p>Missing from your skill profile.</p>{% endif %}
+{% if let Some(level) = step.entry.studied %}<p>Completed study through {{ level }}.</p>{% endif %}
+{% for dependency in step.dependencies %}<p>Requires {{ dependency.name }} at its confirmed target first.</p>{% endfor %}
+{% if step.ready %}
+<form method="post" action="/profiles/{{ profile.id }}/complete" hx-post="/profiles/{{ profile.id }}/complete" hx-select="main" hx-target="main" hx-swap="outerHTML">
+<input type="hidden" name="skill" value="{{ step.entry.id }}"><input type="hidden" name="level" value="{{ step.target }}">
+<button>Mark {{ step.entry.name }} {{ step.target }} study complete</button></form>
+{% else if !step.cleared %}<p>Waiting for prerequisite study or proficiency.</p>{% endif %}</li>
+{% endfor %}
+</ol>
+<p>Completing study records practice. Update your skill level separately when you can demonstrate it.</p>
+{% endif %}
+{% for entry in entries %}{% if entry.required.is_none() %}{% if let Some(level) = entry.studied %}<p>Retained study outside the current path: {{ entry.name }} through {{ level }}.</p>{% endif %}{% endif %}{% endfor %}
+</section>
