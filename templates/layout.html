@@ -5,10 +5,17 @@
 <body><nav><a href="/profiles">Learner profiles</a> · <a href="/">Quick gap preview</a></nav>
 <p role="alert" id="error"></p><main>{% block content %}{% endblock %}</main>
 <script>
-document.body.addEventListener("htmx:beforeRequest",()=>document.querySelector("#error").textContent="");
+document.body.addEventListener("htmx:beforeRequest",event=>{
+  document.querySelector("#error").textContent="";
+  if(event?.detail.elt.id==="coach-form") document.querySelector("#coach-status").textContent="Generating guidance…";
+});
 document.body.addEventListener("htmx:responseError",event=>{
   const xhr=event.detail.xhr;
   document.querySelector("#error").textContent=xhr.status>=500 ? "Workspace unavailable. Please retry." : xhr.getResponseHeader("x-workspace-message") || "Check the submitted values and try again.";
+});
+document.body.addEventListener("htmx:afterRequest",event=>{
+  const form=event.detail.elt;
+  if(event.detail.failed && form.id==="coach-form" && form.isConnected) document.querySelector("#coach-status").textContent="Guidance unavailable. Try again.";
 });
 for(const type of ["htmx:sendError","htmx:timeout"]) document.body.addEventListener(type,()=>document.querySelector("#error").textContent="Connection failed. Check your connection and retry.");
 </script></body></html>

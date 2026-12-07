@@ -7,7 +7,7 @@
 | Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
 | Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent review of Increment 1 and 2) |
-| LLM used in the agent feature | None yet |
+| LLM used in the agent feature | Groq chat completions, default openai/gpt-oss-120b |
 | Extensions built, if any | None |
 
 ## Decisions
@@ -119,6 +119,30 @@
 - **Agent's role:** Codex proposed stable keys and derived paths. The developer required idempotence, transactional validation and distinct proficiency tracking.
 - **Commits:** `15f732d`.
 - **Looking back:** Concurrent replay and reopening a temporary database preserved progress in the HTTP tests.
+
+### D10. Generate bounded advice for the current milestone
+
+- **When:** 7 December 2026.
+- **Area:** Provider integration and learner privacy.
+- **Context:** The coach needs enough technical context to personalize practice while preserving learner control.
+- **Options considered:** Send full profile prose or project a bounded set of technical terms, skill levels and progress.
+- **Choice:** Use Reqwest with a typed Groq adapter, strict JSON Schema on the verified default model, local validation and deterministic guidance on failure. Extract technical vocabulary locally.
+- **Why:** Learner names, identifiers and arbitrary private prose stay local. Unrecognized terms lose nuance. Model overrides may produce invalid JSON.
+- **Agent's role:** Developer approved Groq, limits, advisory scope and fallback. Codex checked model documentation and designed the context projection and response checks.
+- **Commits:** Pending implementation.
+- **Looking back:** Live provider acceptance is reserved for the developer.
+
+### D11. Recheck coaching against the current workspace
+
+- **When:** 7 December 2026.
+- **Area:** Consistency and interface.
+- **Context:** Profiles, requirements and study credit can change across tabs while the provider is working.
+- **Options considered:** Store generated guidance with a revision, or generate on explicit request and compare fresh read snapshots.
+- **Choice:** Carry a local context stamp from the rendered form, check it before and after generation, and discard obsolete results. Keep advice transient.
+- **Why:** No migration or provider wait inside a transaction. Each generation costs a second workspace read.
+- **Agent's role:** Developer required freshness and read-only behavior. Codex selected optimistic checks and native form support.
+- **Commits:** Pending implementation.
+- **Looking back:** Revisit persistent revisions if shared or distributed deployment is needed.
 
 ## Anything else
 

@@ -31,3 +31,28 @@ test("workspace layout announces safe HTMX errors and clears on retry", () => {
     assert.equal(error.textContent, "");
   }
 });
+
+test("coach announces generation and transport failure with a keyboard-operable retry", () => {
+  const layout = readFileSync(new URL("../templates/layout.html", import.meta.url), "utf8");
+  const coach = readFileSync(new URL("../templates/coach.html", import.meta.url), "utf8");
+  assert.match(coach, /role="status" id="coach-status"/);
+  assert.match(coach, /method="post" action="[^"]+\/coach"/);
+  assert.match(coach, /hx-disabled-elt="find button"/);
+  assert.match(coach, /hx-sync="this:drop"/);
+  assert.match(coach, /<button id="generate-coach">.*Retry AI guidance/);
+  const listeners = new Map();
+  const status = { textContent: "" };
+  const error = { textContent: "" };
+  const document = {
+    body: { addEventListener: (type, fn) => listeners.set(type, fn) },
+    querySelector: selector => selector === "#coach-status" ? status : error,
+  };
+  runInNewContext(layout.match(/<script>([\s\S]*?)<\/script>/)[1], { document });
+  const event = { detail: { elt: { id: "coach-form", isConnected: true }, failed: true } };
+  listeners.get("htmx:beforeRequest")(event);
+  assert.match(status.textContent, /Generating/);
+  listeners.get("htmx:afterRequest")(event);
+  assert.match(status.textContent, /Try again/);
+  listeners.get("htmx:beforeRequest")(event);
+  assert.match(status.textContent, /Generating/);
+});

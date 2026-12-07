@@ -1,8 +1,9 @@
 mod analysis;
+mod coach;
 mod domain;
 mod planning;
 mod workspace;
-pub use workspace::routes as workspace_routes;
+pub use workspace::{configured_routes as configured_workspace_routes, routes as workspace_routes};
 pub mod storage;
 
 use std::{io, sync::Arc};
