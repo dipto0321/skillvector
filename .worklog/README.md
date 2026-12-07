@@ -6,7 +6,7 @@
 |---|---|
 | Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
-| Coding agent(s) and model(s) | Codex (GPT-6 for Increment 1 implementation) |
+| Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent review) |
 | LLM used in the agent feature | None yet |
 | Extensions built, if any | None |
 
@@ -34,7 +34,7 @@
 - **Why:** The result is explainable and repeatable. Each additional goal needs someone to select its requirements.
 - **Agent's role:** Codex inspected the taxonomy, pointed out the JSON/JavaScript relationship and proposed a concrete FastAPI goal. The developer approved explicit requirements and asked that the example remain replaceable.
 - **Commits:** `927d1af`, `6b18a19` (goal initialization contract), `32907a8` (review merge), `1509443` (learner-confirmed requirements).
-- **Looking back:** Pending experience with further goals.
+- **Looking back:** D7 extends this choice by using taxonomy parents to suggest candidates while leaving confirmed requirements under learner control.
 
 ### D3. Use short-lived feature branches and scoped Conventional Commits
 
@@ -98,4 +98,4 @@
 
 ## Anything else
 
-P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Browser acceptance and independent review are pending.
+P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.

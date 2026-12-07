@@ -5,7 +5,11 @@ use axum::{
 };
 use tower::ServiceExt;
 
-async fn request(app: &Router, path: &str, form: Option<&str>) -> (StatusCode, String, String) {
+async fn request(
+    app: &Router,
+    path: &str,
+    form: Option<&str>,
+) -> (StatusCode, String, String, Option<String>) {
     let mut req = Request::builder().uri(path);
     if form.is_some() {
         req = req
@@ -27,8 +31,18 @@ async fn request(app: &Router, path: &str, form: Option<&str>) -> (StatusCode, S
         .and_then(|value| value.to_str().ok())
         .unwrap_or("")
         .to_owned();
+    let message = response
+        .headers()
+        .get("x-workspace-message")
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
     let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
-    (status, String::from_utf8(bytes.to_vec()).unwrap(), location)
+    (
+        status,
+        String::from_utf8(bytes.to_vec()).unwrap(),
+        location,
+        message,
+    )
 }
 const PROFILE: &str =
     "name=Sample&years=5&summary=API+work&goal_title=Build+an+API&goal_type=project";
@@ -39,7 +53,7 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
     let path = dir.path().join("demo.db");
     let pool = skillpath::storage::open(&path).await.unwrap();
     let app = skillpath::workspace_routes(pool.clone());
-    let (status, _, location) = request(&app, "/profiles", Some(PROFILE)).await;
+    let (status, _, location, _) = request(&app, "/profiles", Some(PROFILE)).await;
     assert_eq!(status, StatusCode::SEE_OTHER);
     assert_eq!(location, "/profiles/1?saved=true");
     let work = "/profiles/1";
@@ -173,11 +187,14 @@ async fn bad_requests_and_failed_transactions_are_controlled() {
             400,
         ),
     ] {
-        assert_eq!(
-            request(&app, url, Some(&form)).await.0.as_u16(),
-            status,
-            "{url}"
-        );
+        let (actual, _, _, message) = request(&app, url, Some(&form)).await;
+        assert_eq!(actual.as_u16(), status, "{url}");
+        if url == "/profiles" {
+            assert_eq!(
+                message.as_deref(),
+                Some("Check the name, experience (0-80 years), summary and goal fields.")
+            );
+        }
     }
     let count: i64 = sqlx::query_scalar("SELECT count(*) FROM skills WHERE id<0")
         .fetch_one(&pool)
@@ -188,10 +205,25 @@ async fn bad_requests_and_failed_transactions_are_controlled() {
         request(&app, "/profiles/1?target=99999", None).await.0,
         StatusCode::BAD_REQUEST
     );
+    let (status, _, _, message) = request(
+        &app,
+        "/profiles/1/skills",
+        Some("skill=999&action=known&level=Expert"),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        message.as_deref(),
+        Some("Select an existing profile and skill.")
+    );
     pool.close().await;
-    let (status, body, _) = request(&app, "/profiles", None).await;
+    let (status, body, _, message) = request(&app, "/profiles", None).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert_eq!(body, "Could not access the workspace. Please retry.");
+    assert_eq!(
+        message.as_deref(),
+        Some("Could not access the workspace. Please retry.")
+    );
 }
 
 #[tokio::test]
