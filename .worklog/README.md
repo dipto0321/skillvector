@@ -69,7 +69,7 @@
 - **Choice:** SQLite/SQLx, one goal on each profile, foreign-keyed skill memberships. Positive supplied IDs and negative custom IDs share one catalog.
 - **Why:** Constraints and atomic writes simplify local persistence. One editable goal avoids goal history and shared custom names suit a trusted local workspace.
 - **Agent's role:** Developer approved SQLite/SQLx and migrations. Codex selected the schema and ID ranges.
-- **Commits:** `ddcabbc`, `1509443`, `288a89c`, `c6d06d5` (review contracts).
+- **Commits:** `ddcabbc`, `1509443`, `288a89c`, `c6d06d5` (review contracts), `21f5e0a` (merge).
 - **Looking back:** Reassess one-goal scope when planning paths.
 
 ### D6. Compare confirmed skills at four ordered levels
@@ -81,7 +81,7 @@
 - **Choice:** Compare Beginner through Expert by stable skill ID; classify each confirmed requirement as missing, insufficient or satisfied, in catalog name and ID order.
 - **Why:** Transparent comparisons and stable demo results; the scale is a product convention.
 - **Agent's role:** Developer proposed the scale; Codex maps it to an ordered Rust enum and checked SQLite values.
-- **Commits:** `1509443`, `288a89c`, `c6d06d5`.
+- **Commits:** `1509443`, `288a89c`, `c6d06d5`, `21f5e0a` (merge).
 - **Looking back:** Self-assessment is coarse but reproducible.
 
 ### D7. Discover candidates by traversing taxonomy ancestors
@@ -93,7 +93,7 @@
 - **Choice:** Walk parent chains from selected or confirmed official skills, deduplicate candidates and let learners accept or dismiss them. Gap analysis reads confirmed requirements only.
 - **Why:** A short explanation can be traced to the supplied graph. Root skills may have no suggestions.
 - **Agent's role:** Developer approved graph-guided discovery; Codex selected bounded ancestor traversal over broader matching.
-- **Commits:** `1509443`, `288a89c`, `c6d06d5`.
+- **Commits:** `1509443`, `288a89c`, `c6d06d5`, `21f5e0a` (merge).
 - **Looking back:** Revisit suggestion relevance after manual review.
 
 ## Anything else
