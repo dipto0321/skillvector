@@ -21,7 +21,7 @@
 - **Choice:** Render the page and the gap preview on the server. Use HTMX to replace the preview after submission.
 - **Why:** A single Rust server and HTML form keep the build simple and help us deliver quickly. Each preview requires a server round trip.
 - **Agent's role:** The developer proposed the stack. Codex outlined the request flow and compared a separate React client. The developer explicitly selected this approach over Leptos.
-- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge).
+- **Commits:** `927d1af`, `6b18a19` (visible HTMX errors), `32907a8` (accepted review merge), `1509443` (workspace).
 - **Looking back:** Pending demo experience.
 
 ### D2. Author each goal's required skills
@@ -33,7 +33,7 @@
 - **Choice:** For the initial FastAPI service goal, require Python (75) and FastAPI (430). Compute gaps against the supplied goal.
 - **Why:** The result is explainable and repeatable. Each additional goal needs someone to select its requirements.
 - **Agent's role:** Codex inspected the taxonomy, pointed out the JSON/JavaScript relationship and proposed a concrete FastAPI goal. The developer approved explicit requirements and asked that the example remain replaceable.
-- **Commits:** `927d1af`, `6b18a19` (goal initialization contract), `32907a8` (review merge).
+- **Commits:** `927d1af`, `6b18a19` (goal initialization contract), `32907a8` (review merge), `1509443` (learner-confirmed requirements).
 - **Looking back:** Pending experience with further goals.
 
 ### D3. Use short-lived feature branches and scoped Conventional Commits
@@ -69,7 +69,7 @@
 - **Choice:** SQLite/SQLx, one goal on each profile, foreign-keyed skill memberships. Positive supplied IDs and negative custom IDs share one catalog.
 - **Why:** Constraints and atomic writes simplify local persistence. One editable goal avoids goal history and shared custom names suit a trusted local workspace.
 - **Agent's role:** Developer approved SQLite/SQLx and migrations. Codex selected the schema and ID ranges.
-- **Commits:** Pending.
+- **Commits:** `ddcabbc`, `1509443`, `288a89c`.
 - **Looking back:** Reassess one-goal scope when planning paths.
 
 ### D6. Compare confirmed skills at four ordered levels
@@ -81,7 +81,7 @@
 - **Choice:** Compare Beginner through Expert by stable skill ID; classify each confirmed requirement as missing, insufficient or satisfied, in catalog name and ID order.
 - **Why:** Transparent comparisons and stable demo results; the scale is a product convention.
 - **Agent's role:** Developer proposed the scale; Codex maps it to an ordered Rust enum and checked SQLite values.
-- **Commits:** Pending.
+- **Commits:** `1509443`, `288a89c`.
 - **Looking back:** Self-assessment is coarse but reproducible.
 
 ### D7. Discover candidates by traversing taxonomy ancestors
@@ -93,9 +93,9 @@
 - **Choice:** Walk parent chains from selected or confirmed official skills, deduplicate candidates and let learners accept or dismiss them. Gap analysis reads confirmed requirements only.
 - **Why:** A short explanation can be traced to the supplied graph. Root skills may have no suggestions.
 - **Agent's role:** Developer approved graph-guided discovery; Codex selected bounded ancestor traversal over broader matching.
-- **Commits:** Pending.
+- **Commits:** `1509443`, `288a89c`.
 - **Looking back:** Revisit suggestion relevance after manual review.
 
 ## Anything else
 
-Open P1-1 for Increment 2: traverse actual parent relationships in the official taxonomy to discover and explain suggestions. Let learners accept, add or remove goal requirements. Store confirmed requirements separately from graph relationships and keep gap calculations deterministic and independently testable. Parent links alone never mandate prerequisites. Implementation and verification are pending.
+P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Browser acceptance and independent review are pending.
