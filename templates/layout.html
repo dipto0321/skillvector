@@ -1,14 +1,40 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skillpath · Learner workspace</title><script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
-<style>body{font:1rem/1.5 system-ui;margin:auto;max-width:56rem;padding:1rem;color:#192c35}section,fieldset{margin:1rem 0;padding:1rem;border:1px solid #ccd8dc}label{display:inline-block;margin:.25rem}input,select,textarea,button{font:inherit;max-width:100%}button{cursor:pointer}p[role=alert]{color:#941827}h2{font-size:1.25rem}</style></head>
+<style>body{font:1rem/1.5 system-ui;margin:auto;max-width:56rem;padding:1rem;color:#192c35}section,fieldset{margin:1rem 0;padding:1rem;border:1px solid #ccd8dc}label{display:inline-block;margin:.25rem}input,select,textarea,button{font:inherit;max-width:100%}button{cursor:pointer}button[aria-disabled=true]{cursor:wait;opacity:.7}p[role=alert]{color:#941827}h2{font-size:1.25rem}</style></head>
 <body><nav><a href="/profiles">Learner profiles</a> · <a href="/">Quick gap preview</a></nav>
 <p role="alert" id="error"></p><main>{% block content %}{% endblock %}</main>
 <script>
-document.body.addEventListener("htmx:beforeRequest",()=>document.querySelector("#error").textContent="");
+document.body.addEventListener("htmx:beforeRequest",event=>{
+  document.querySelector("#error").textContent="";
+  const form=event.detail.elt;
+  if(form.id==="coach-form") {
+    form.querySelector("button").setAttribute("aria-disabled","true");
+    document.querySelector("#coach-advice")?.remove();
+    document.querySelector("#coach-status").textContent="Generating guidance…";
+  }
+});
+// Restore focus only when the swap removes the control the learner is using.
+const restoreCoachFocus=new WeakSet();
+document.body.addEventListener("htmx:beforeSwap",event=>{
+  const {target, xhr, shouldSwap}=event.detail;
+  if(shouldSwap && target.id==="coach-content" && target.contains(document.activeElement)) restoreCoachFocus.add(xhr);
+});
+document.body.addEventListener("htmx:afterSwap",event=>{
+  if(restoreCoachFocus.delete(event.detail.xhr)) {
+    (document.querySelector("#generate-coach") || document.querySelector("#coach-recover"))?.focus();
+  }
+});
 document.body.addEventListener("htmx:responseError",event=>{
   const xhr=event.detail.xhr;
   document.querySelector("#error").textContent=xhr.status>=500 ? "Workspace unavailable. Please retry." : xhr.getResponseHeader("x-workspace-message") || "Check the submitted values and try again.";
+});
+document.body.addEventListener("htmx:afterRequest",event=>{
+  const form=event.detail.elt;
+  if(form.id==="coach-form" && form.isConnected) {
+    form.querySelector("button").removeAttribute("aria-disabled");
+    if(event.detail.failed) document.querySelector("#coach-status").textContent="Guidance unavailable. Try again.";
+  }
 });
 for(const type of ["htmx:sendError","htmx:timeout"]) document.body.addEventListener(type,()=>document.querySelector("#error").textContent="Connection failed. Check your connection and retry.");
 </script></body></html>

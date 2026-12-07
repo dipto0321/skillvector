@@ -1,5 +1,6 @@
 use crate::{
     analysis::{Entry, Level, Suggestion, suggestions},
+    coach::{self, Context, Groq, Guidance, Provider},
     planning::{Plan, RULES, plan},
     storage::{self, Details, Profile},
 };
@@ -7,22 +8,35 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
-    http::{StatusCode, header::HeaderName},
+    http::{HeaderMap, StatusCode, header::HeaderName},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
 };
 use serde::Deserialize;
 use sqlx::SqlitePool;
+use std::sync::Arc;
+use tokio::sync::Semaphore;
 
 pub fn routes(pool: SqlitePool) -> Router {
+    routes_with_provider(pool, Groq::default())
+}
+pub fn configured_routes(pool: SqlitePool) -> Router {
+    routes_with_provider(pool, Groq::from_environment())
+}
+
+fn routes_with_provider<P: Provider>(pool: SqlitePool, provider: P) -> Router {
+    let coach = Router::new()
+        .route("/profiles/{id}/coach", post(generate::<P>))
+        .with_state((pool.clone(), provider, Arc::new(Semaphore::new(1))));
     Router::new()
         .route("/profiles", get(index).post(create))
         .route("/profiles/{id}", get(show).post(update))
         .route("/profiles/{id}/skills", post(edit))
         .route("/profiles/{id}/custom", post(custom))
         .route("/profiles/{id}/complete", post(complete))
-        .layer(DefaultBodyLimit::max(8192))
         .with_state(pool)
+        .merge(coach)
+        .layer(DefaultBodyLimit::max(8192))
 }
 struct Error(StatusCode, &'static str);
 impl IntoResponse for Error {
@@ -123,6 +137,7 @@ struct Filter {
 #[derive(Template)]
 #[template(path = "workspace.html")]
 struct Workspace<'a> {
+    coach: Panel,
     path: Plan<'a>,
     changed: Option<&'a Entry>,
     has_known: bool,
@@ -154,12 +169,14 @@ async fn show(
         .iter()
         .filter(|entry| entry.name.to_lowercase().contains(&needle))
         .collect();
+    let path = plan(&entries, RULES)
+        .map_err(|message| Error(StatusCode::INTERNAL_SERVER_ERROR, message))?;
     page(Workspace {
+        coach: Panel::new(&profile, &entries, &path),
         changed: entries
             .iter()
             .find(|entry| Some(entry.id) == filter.changed),
-        path: plan(&entries, RULES)
-            .map_err(|message| Error(StatusCode::INTERNAL_SERVER_ERROR, message))?,
+        path,
         has_known: entries.iter().any(|entry| entry.known.is_some()),
         has_required: entries.iter().any(|entry| entry.required.is_some()),
         profile,
@@ -251,3 +268,122 @@ async fn complete(
         })?;
     Ok(saved(id))
 }
+
+struct Panel {
+    id: i64,
+    stamp: String,
+    milestone: Option<String>,
+    message: String,
+    advice: Option<Guidance>,
+    retry: bool,
+}
+impl Panel {
+    fn new(profile: &Profile, entries: &[Entry], path: &Plan<'_>) -> Self {
+        let milestone = path
+            .steps
+            .iter()
+            .find(|s| s.ready)
+            .map(|s| format!("{} · {}", s.entry.name, s.target));
+        let message = if path.steps.is_empty() {
+            "Confirm a requirement to get coaching."
+        } else if milestone.is_none() {
+            "All current milestones are cleared."
+        } else {
+            ""
+        };
+        Self {
+            id: profile.id,
+            stamp: coach::stamp(profile, entries),
+            milestone,
+            message: message.into(),
+            advice: None,
+            retry: false,
+        }
+    }
+    fn response(self, fragment: bool) -> Result<Response, Error> {
+        Ok((
+            [(axum::http::header::CACHE_CONTROL, "no-store")],
+            if fragment {
+                page(CoachContent { coach: self })?
+            } else {
+                page(CoachPage { coach: self })?
+            },
+        )
+            .into_response())
+    }
+
+    fn stale(mut self) -> Self {
+        self.milestone = None;
+        self.message =
+            "Your learning context changed. Reopen the workspace for the current milestone.".into();
+        self
+    }
+}
+#[derive(Template)]
+#[template(path = "coach_page.html")]
+struct CoachPage {
+    coach: Panel,
+}
+#[derive(Template)]
+#[template(path = "coach_content.html")]
+struct CoachContent {
+    coach: Panel,
+}
+#[derive(Deserialize)]
+struct Generate {
+    stamp: String,
+}
+
+async fn generate<P: Provider>(
+    State((pool, provider, slots)): State<(SqlitePool, P, Arc<Semaphore>)>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+    Form(form): Form<Generate>,
+) -> Result<Response, Error> {
+    let (profile, entries) = storage::workspace(&pool, id).await?;
+    let path = plan(&entries, RULES)
+        .map_err(|message| Error(StatusCode::INTERNAL_SERVER_ERROR, message))?;
+    let fragment = headers
+        .get("hx-request")
+        .is_some_and(|value| value == "true");
+    let mut coach = Panel::new(&profile, &entries, &path);
+    if form.stamp != coach.stamp {
+        return coach.stale().response(fragment);
+    }
+    let Some(ctx) = Context::current(&profile, &entries, &path) else {
+        return coach.response(fragment);
+    };
+    let Ok(_permit) = slots.try_acquire() else {
+        coach.message =
+            "A coaching request is already running. Wait for it to finish before retrying.".into();
+        coach.retry = true;
+        return coach.response(fragment);
+    };
+    let result = provider.generate(&ctx).await;
+    let (latest, rows) = storage::workspace(&pool, id).await?;
+    if coach::stamp(&latest, &rows) != coach.stamp {
+        return coach.stale().response(fragment);
+    }
+    let result = result.and_then(|advice| {
+        if advice.references_blocked_practice(&path) {
+            Err(coach::Failure::Invalid)
+        } else {
+            Ok(advice)
+        }
+    });
+    coach.advice = Some(match result {
+        Ok(advice) => {
+            coach.message = "AI-generated guidance from Groq.".into();
+            advice
+        }
+        Err(error) => {
+            coach.message = format!("Local guidance (not AI-generated). {error}");
+            coach.retry = true;
+            ctx.fallback(path.next.unwrap_or("this skill"))
+        }
+    });
+    coach.response(fragment)
+}
+
+#[cfg(test)]
+mod coach_tests;

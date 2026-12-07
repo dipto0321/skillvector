@@ -6,8 +6,8 @@
 |---|---|
 | Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
-| Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent review of Increment 1 and 2) |
-| LLM used in the agent feature | None yet |
+| Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent reviews of Increments 1–4) |
+| LLM used in the agent feature | Groq chat completions, default openai/gpt-oss-120b |
 | Extensions built, if any | None |
 
 ## Decisions
@@ -120,6 +120,30 @@
 - **Commits:** `15f732d`.
 - **Looking back:** Concurrent replay and reopening a temporary database preserved progress in the HTTP tests.
 
+### D10. Generate bounded advice for the current milestone
+
+- **When:** 7 December 2026.
+- **Area:** Provider integration and learner privacy.
+- **Context:** The coach needs enough technical context to personalize practice while preserving learner control.
+- **Options considered:** Send full profile prose or project a bounded set of technical terms, skill levels and progress.
+- **Choice:** Use Reqwest with a typed Groq adapter, strict JSON Schema on the verified default model, local validation and deterministic guidance on failure. Extract technical vocabulary locally.
+- **Why:** Learner names, identifiers and arbitrary private prose stay local. Unrecognized terms lose nuance. Model overrides may produce invalid JSON.
+- **Agent's role:** Developer approved Groq, limits, advisory scope and fallback. Codex checked model documentation and designed the context projection and response checks.
+- **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation), `fb2cd7e` (sanitized startup warning).
+- **Looking back:** Browser QA saw live Python and FastAPI success and one unexplained HTTP fallback after restoring configuration. Codex added bounded diagnostics, separate study and proficiency fields, and a fallback for exercises naming blocked skills. The model and manual retry policy are unchanged.
+
+### D11. Recheck coaching against the current workspace
+
+- **When:** 7 December 2026.
+- **Area:** Consistency and interface.
+- **Context:** Profiles, requirements and study credit can change across tabs while the provider is working.
+- **Options considered:** Store generated guidance with a revision, or generate on explicit request and compare fresh read snapshots.
+- **Choice:** Carry a local context stamp from the rendered form, check it before and after generation, and discard obsolete results. Keep advice transient.
+- **Why:** No migration or provider wait inside a transaction. Each generation costs a second workspace read.
+- **Agent's role:** Developer required freshness and read-only behavior. Codex selected optimistic checks and native form support.
+- **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation).
+- **Looking back:** Browser QA reported missing stale feedback and focus loss. HTMX now receives a dedicated fragment. Isolated Chrome with a synthetic provider verified Enter-key recovery for outdated tabs and edits during generation. Independent browser retest passed stale recovery and focus. Actual screen-reader announcements remain unverified.
+
 ## Anything else
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.
@@ -127,3 +151,5 @@ P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow disco
 Increment 3 passed all 11 core browser scenarios, restart-persistence checks, accessibility verification, and independent OpenCode review. Review found no P0–P2 issues. Deferred P3 documentation issue: historical commit d5efddf carries D1 and D8 trailers, although its focus, labels, and prerequisite-status edits do not implement those decisions. The original trailers remain in history. This correction removes d5efddf from D1 and D8 implementation references without rewriting the commit.
 
 Increment 3 was independently reviewed by OpenCode and passed browser acceptance, restart-persistence, and accessibility verification. Review found no P0–P2 findings. The deferred P3 was inaccurate D1/D8 attribution in d5efddf trailers; those historical trailers remain unchanged, and the decision references above were corrected. Final response contract assertions were added in 35cd78b. Non-fast-forward merge into main: c4bc621 (parents f9c4335 and 35cd78b).
+
+Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved with minor issues. Live Groq recovery, stale-tab and in-flight changes, keyboard focus, fallback and learner state protection passed. The original transient HTTP failure remains unexplained. The separate path panel may stay stale until reopening. Sampled advisory guidance included an invalid uvicorn command and omitted completed study context. Possible nested live-region announcements are deferred to UI polish. Final local gates passed formatting, compilation, strict Clippy, 29 Rust tests and four JavaScript tests.

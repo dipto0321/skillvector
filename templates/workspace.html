@@ -1,6 +1,7 @@
 {% extends "layout.html" %}{% block content %}
 <h1>{{ profile.name }}’s workspace</h1>{% if saved %}<p role="status">Changes saved.</p>{% endif %}
 {% include "path.html" %}
+{% include "coach.html" %}
 <section><h2>Profile and goal</h2><form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save details</button></form></section>
 <section><h2>My skills</h2>
 {% if !has_known %}<p>Choose a skill from the catalog below.</p>{% endif %}

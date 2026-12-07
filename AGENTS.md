@@ -22,12 +22,11 @@ Do not invent challenge requirements.
 - Axum
 - Askama
 - HTMX
-- Tailwind CSS
+- CSS
 - Tokio
 - SQLite and SQLx
 - Serde
 - Reqwest
-- Tracing
 - thiserror
 
 ## Core capabilities
