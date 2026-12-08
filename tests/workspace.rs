@@ -517,6 +517,36 @@ async fn workspace_deletion_is_confirmed_post_only_and_cascades_to_owned_records
     }
     assert_eq!(request(&app, "/profiles/1", None).await.0, 200);
 
+    assert_eq!(
+        request(
+            &app,
+            "/profiles/1",
+            Some("name=Alpha&years=3&summary=Edited&goal_title=Changed&goal_type=project"),
+        )
+        .await
+        .0,
+        303
+    );
+    let (status, _, _, message) = request(
+        &app,
+        "/profiles/1/delete",
+        Some(&format!("confirmation=delete&stamp={stamp}")),
+    )
+    .await;
+    assert_eq!(status, 409);
+    assert_eq!(
+        message.as_deref(),
+        Some("Review the current workspace before confirming deletion.")
+    );
+    let page = request(&app, "/profiles/1/delete", None).await.1;
+    let stamp = page
+        .split("name=\"stamp\" value=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+
     let (status, _, location, _) = request(
         &app,
         "/profiles/1/delete",

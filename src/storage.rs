@@ -106,6 +106,40 @@ pub(crate) async fn workspace(
     Ok((profile, entries))
 }
 
+pub(crate) enum DeleteError {
+    Database(sqlx::Error),
+    Stale,
+}
+impl From<sqlx::Error> for DeleteError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+pub(crate) async fn delete_workspace(
+    pool: &SqlitePool,
+    id: i64,
+    expected_stamp: &str,
+    stamp: fn(&Profile, &[crate::analysis::Entry]) -> String,
+) -> Result<(), DeleteError> {
+    // Hold the write lock while checking freshness and deleting so an edit
+    // cannot slip between the two steps.
+    let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+    let profile = sqlx::query_as("SELECT * FROM profiles WHERE id=?")
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let rows = entries(&mut tx, id).await?;
+    if stamp(&profile, &rows) != expected_stamp {
+        return Err(DeleteError::Stale);
+    }
+    sqlx::query("DELETE FROM profiles WHERE id=?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(())
+}
+
 async fn entries(
     connection: &mut sqlx::SqliteConnection,
     id: i64,

@@ -316,17 +316,21 @@ async fn delete_workspace(
     Path(id): Path<i64>,
     Form(form): Form<DeleteConfirmation>,
 ) -> Result<Redirect, Error> {
-    let (profile, entries) = storage::workspace(&pool, id).await?;
-    if form.confirmation != "delete" || form.stamp != coach::stamp(&profile, &entries) {
+    if form.confirmation != "delete" {
         return Err(Error(
             StatusCode::CONFLICT,
             "Review the current workspace before confirming deletion.",
         ));
     }
-    sqlx::query_scalar::<_, i64>("DELETE FROM profiles WHERE id=? RETURNING id")
-        .bind(id)
-        .fetch_one(&pool)
-        .await?;
+    storage::delete_workspace(&pool, id, &form.stamp, coach::stamp)
+        .await
+        .map_err(|error| match error {
+            storage::DeleteError::Database(error) => Error::from(error),
+            storage::DeleteError::Stale => Error(
+                StatusCode::CONFLICT,
+                "Review the current workspace before confirming deletion.",
+            ),
+        })?;
     Ok(Redirect::to("/profiles?deleted=true"))
 }
 
