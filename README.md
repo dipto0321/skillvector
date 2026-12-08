@@ -232,9 +232,9 @@ cargo test --locked
 node --test tests/*.test.mjs
 ```
 
-Latest verified baseline: **43 Rust tests** and **7 JavaScript tests** passing.
+Latest verified baseline: **44 Rust tests** and **7 JavaScript tests** passing.
 
-The Rust suite covers HTTP contracts, editable preview add/remove and native fallback, stale analysis feedback, graph node and edge derivation, profile isolation, deletion confirmation and stale stamps, cascading cleanup, migration upgrade from a synthetic legacy database, ID retirement, planning, study credit, provider failure categories and coach state transitions. Tests use temporary SQLite files, synthetic configuration, injected providers and loopback HTTP servers; no live AI or production data is required.
+The Rust suite covers HTTP contracts, editable preview add/remove and native fallback, stale analysis feedback, study-completion assessment, graph node and edge derivation, profile isolation, deletion confirmation and stale stamps, cascading cleanup, migration upgrade from a synthetic legacy database, ID retirement, planning, study credit, provider failure categories and coach state transitions. Tests use temporary SQLite files, synthetic configuration, injected providers and loopback HTTP servers; no live AI or production data is required.
 
 JavaScript tests cover accessible preview and workspace feedback, coach focus restoration and error clearing. They do not constitute a full browser acceptance suite. Actual screen-reader speech and cross-browser behavior remain unverified.
 

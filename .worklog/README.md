@@ -145,7 +145,6 @@
 - **Looking back:** Headless Chromium checked seven views at 390, 768, 1024 and 1440px. Mobile inspection exposed split words in the gap table. Automatic column sizing fixed the sample. Keyboard stale recovery, native preview and local fallback passed. OpenCode's independent review found no P0/P1 product defects; it flagged the dirty worktree and P3 polish. Earlier ChatGPT Work browser acceptance approved with minor issues, but its serving Git revision was uncertain because unrelated changes were later present in the worktree. Those changes were isolated in a local stash. Commit `6d14fa7` addressed the approved polish. The human then reported 14/14 manual browser checks passing against confirmed HEAD `2c4bd69` with an isolated temporary database. That human acceptance is separate from OpenCode's engineering verification. Screen-reader speech and cross-browser behavior remain unverified.
 
 ### D13. Edit quick gap drafts in the browser
-
 - **When/Area:** 8 December 2026; quick preview and validation.
 - **Context/Options:** The sample accepted only fixed checkboxes and could not compare levels. Persist rows, add learner management, or keep a transient validated draft.
 - **Choice:** Render known and required rows with catalog selects, validate IDs and levels, compare with the existing assessment, and return a fragment or full page for HTMX and native posts.
@@ -154,7 +153,6 @@
 - **Looking back:** Tests cover valid and native drafts, duplicates, unknown skills, missing and bad levels, focus restoration, and old checkbox posts. Manual browser acceptance remains pending.
 
 ### D14. Delete learner workspaces safely
-
 - **When/Area:** 8 December 2026; profile lifecycle and data integrity.
 - **Context/Options:** Profiles accumulated with no removal path, and SQLite could reuse a deleted highest ID. Consider GET deletion, soft deletion, or confirmed POST deletion with ID retirement.
 - **Choice:** Show a GET confirmation page and delete only on POST with explicit confirmation and a freshness stamp, checked and applied inside one `BEGIN IMMEDIATE` transaction. Cascade owned records through foreign keys; migration 0003 retires deleted IDs so old URLs cannot identify another learner.
@@ -163,7 +161,6 @@
 - **Looking back:** Tests cover GET safety, cancellation, wrong confirmation and stamp, edit-after-confirmation, missing profiles, cascade cleanup, other learners, shared skills, new IDs, and upgrade from a synthetic 0002 database. Orphaned custom skills remain because skills are shared.
 
 ### D15. Accept an optional coach focus
-
 - **When/Area:** 8 December 2026; AI coaching input.
 - **Context/Options:** Learners could only request general milestone guidance. Persist free text, use a fixed topic list, or accept a transient validated focus.
 - **Choice:** Accept an optional trimmed single-line focus up to 400 characters, reject control characters, send it as an untrusted topic preference, and retain it only in the response draft.
@@ -172,7 +169,6 @@
 - **Looking back:** Tests cover forwarding, empty omission, read-only state, overlong text and embedded control characters. Live prompt quality is not re-verified.
 
 ### D16. Make workspaces primary and clarify Quick Preview
-
 - **When/Area:** 8 December 2026; navigation and preview interaction.
 - **Context/Options:** `/` opened a FastAPI-specific preview, and removal was a dropdown option applied only after recalculation. Keep the preview primary, add a second utility, or make the learner directory primary and move preview to `/preview`.
 - **Choice/Why:** Redirect `/` to the learner directory, expose `/preview` in navigation, and replace hidden removal with explicit add/remove controls that update immediately. Native actions remain available and analysis stays an explicit step.
@@ -180,11 +176,15 @@
 - **Looking back:** HTTP tests cover the redirect, add/remove, draft preservation, duplicates, stale feedback and native fallback. Browser checks confirmed immediate add/remove, duplicate reset, preserved target values, stale messaging and no 390px overflow.
 
 ### D17. Unify product surfaces and map skill relationships
-
 - **When/Area:** 8 December 2026; design system, workspace hierarchy and graph presentation.
 - **Context/Choice/Why:** The interface mixed admin-form styling, developer copy and no visual representation of requirement relationships. Apply one light design system across directory, workspace, path, coach and skills; render HTML/SVG nodes and edges from existing entries, plan steps and prerequisites, with a text alternative. No analysis or provider semantics changed.
 - **Agent/Commits:** OpenCode/DeepSeek V4.1 Flash implemented the design system, microcopy, graph and focused tests; `20f2d3c`.
-- **Looking back:** Final gates pass 43 Rust and seven JavaScript tests. Headless Chrome checked desktop, 1024px, 720px and 390px; no page-level horizontal overflow. Synthetic screenshots were captured and not committed. Screen-reader speech and cross-browser acceptance remain unverified.
+- **Looking back:** Final gates pass 44 Rust and seven JavaScript tests. Headless Chrome checked desktop, 1024px, 720px and 390px; no page-level horizontal overflow. Synthetic screenshots were captured and not committed. Screen-reader speech and cross-browser acceptance remain unverified.
+
+### D18. Separate study completion from proficiency assessment
+- **When/Area/Context/Choice/Why:** Completing study looked like completing proficiency, offered no assessment path, and the map clipped content. Track study credit and proficiency separately; show Study completed only for study credit, offer Assess proficiency through the existing skills endpoint, and size the map from its columns and rows. No new persistence.
+- **Agent/Commits:** OpenCode/DeepSeek V4.1 Flash fixed the states, map and tests; `25680bf`.
+- **Looking back:** Browser HTMX checks changed metrics from 1/2 to 1/1 after assessment, with path, graph, gap table and coach synchronized. Tests cover study-only completion, below-target assessment, sufficient assessment, proficiency-only completion and deferred assessment.
 
 ## Anything else
 
