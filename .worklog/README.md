@@ -153,7 +153,7 @@
 - **Choice:** Use native anchors, a responsive path and coach pair, and a comparison table. Derive overview counts from the same read as the planner. Share the branded shell, CSS and SVG across full pages.
 - **Why:** Native navigation works without scripting and the existing HTMX swap boundaries stay meaningful. Keeping all sections available increases page length.
 - **Agent's role:** Developer specified the brand, learning workflow and constraints. Codex designed the identity, templates, responsive progression and verification.
-- **Commits:** Pending local verification.
+- **Commits:** `8a89edc` (shared brand, directory and preview), `f55df4f` (workspace and progress).
 - **Looking back:** Headless Chromium checked seven views at 390, 768, 1024 and 1440px. Mobile inspection exposed split words in the gap table. Automatic column sizing fixed the sample. Keyboard stale recovery, native preview and local fallback passed. Independent visual and assistive-technology acceptance remain open.
 
 ## Anything else
