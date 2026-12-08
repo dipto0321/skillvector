@@ -6,8 +6,9 @@
 |---|---|
 | Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
-| Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent reviews of Increments 1–5) |
-| LLM used in the agent feature | Groq chat completions, default openai/gpt-oss-120b |
+| Coding agent(s) and model(s) | Codex CLI 0.174.0: GPT-5.5 (`gpt-5.5`), GPT-6.2 Astra (`gpt-6.2-astra`), GPT-6 Luna (`gpt-6-luna`), and `codex-auto-review` (base model unverified); OpenCode 2.4.6: free-model review retained as `mimo-v2.6-flash-free` (Increments 2–4 exact model unverified) and DeepSeek V4.1 Flash (`deepseek-flash`, Increments 5–6). Per-decision model is not established. |
+| Planning, QA and other tools | ChatGPT and ChatGPT Work (human-reported; exact models/roles unverified); Cline 4.1.28 (human-reported; no SkillVector task metadata; model/role unverified). |
+| Runtime LLM | Groq-hosted `openai/gpt-oss-120b`, separate from development agents. |
 | Extensions built, if any | None |
 
 ## Decisions
@@ -150,7 +151,7 @@
 - **Context/Options:** The sample accepted only fixed checkboxes and could not compare levels. Persist rows, add learner management, or keep a transient validated draft.
 - **Choice:** Render known and required rows with catalog selects, validate IDs and levels, compare with the existing assessment, and return a fragment or full page for HTMX and native posts.
 - **Why:** The sample stays transient and explainable while reusing planner comparisons. A larger page is the trade-off.
-- **Agent/Commits:** DeepSeek Flash completed the preserved preview; the developer approved scope; `9018882`, `b98c4b5` (row labels).
+- **Agent/Commits:** OpenCode/DeepSeek V4.1 Flash completed the preserved preview; the developer approved scope; `9018882`, `b98c4b5` (row labels).
 - **Looking back:** Tests cover valid and native drafts, duplicates, unknown skills, missing and bad levels, focus restoration, and old checkbox posts. Manual browser acceptance remains pending.
 
 ### D14. Delete learner workspaces safely
@@ -159,7 +160,7 @@
 - **Context/Options:** Profiles accumulated with no removal path, and SQLite could reuse a deleted highest ID. Consider GET deletion, soft deletion, or confirmed POST deletion with ID retirement.
 - **Choice:** Show a GET confirmation page and delete only on POST with explicit confirmation and a freshness stamp, checked and applied inside one `BEGIN IMMEDIATE` transaction. Cascade owned records through foreign keys; migration 0003 retires deleted IDs so old URLs cannot identify another learner.
 - **Why:** GET stays safe, stale tabs and concurrent edits fail with 409, and shared skills survive. The floor table is an extra migration and cannot recover IDs deleted before it existed.
-- **Agent/Commits:** DeepSeek Flash completed the preserved route, migration and tests; the developer confirmed deletion as intended scope; `9d30531`, `328b890` (transactional freshness).
+- **Agent/Commits:** OpenCode/DeepSeek V4.1 Flash completed the preserved route, migration and tests; the developer confirmed deletion as intended scope; `9d30531`, `328b890` (transactional freshness).
 - **Looking back:** Tests cover GET safety, cancellation, wrong confirmation and stamp, edit-after-confirmation, missing profiles, cascade cleanup, other learners, shared skills, new IDs, and upgrade from a synthetic 0002 database. Orphaned custom skills remain because skills are shared.
 
 ### D15. Accept an optional coach focus
@@ -168,7 +169,7 @@
 - **Context/Options:** Learners could only request general milestone guidance. Persist free text, use a fixed topic list, or accept a transient validated focus.
 - **Choice:** Accept an optional trimmed single-line focus up to 400 characters, reject control characters, send it as an untrusted topic preference, and retain it only in the response draft.
 - **Why:** It tailors practice without storing extra learner data. The provider and model are unchanged; local fallback cannot tailor the focus.
-- **Agent/Commits:** DeepSeek Flash retained and tested the preserved focus field; the developer confirmed it as intended scope; `9d30531`.
+- **Agent/Commits:** OpenCode/DeepSeek V4.1 Flash retained and tested the preserved focus field; the developer confirmed it as intended scope; `9d30531`.
 - **Looking back:** Tests cover forwarding, empty omission, read-only state, overlong text and embedded control characters. Live prompt quality is not re-verified.
 
 ## Anything else
@@ -181,4 +182,4 @@ Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust an
 
 Increment 5: OpenCode approved with minor issues after an independent review. Unexpected editable-preview, deletion, migration and domain changes were found in the working tree; they were preserved in a local stash without being applied, dropped or completed. Previously reported Chromium acceptance covered the five core capabilities at four widths and approved with minor issues, but it could not establish the serving Git revision. OpenCode found no P0/P1 product defects and fixed the approved P3 contrast, coach-action, copy, terminology and metric-label items in `6d14fa7`. Final local gates passed formatting, locked compilation, strict Clippy, 31 Rust tests and six JavaScript tests. The human reported 14/14 manual browser checks passing against confirmed HEAD `2c4bd69` using an isolated temporary database, including 390px layout and 200% zoom. Human browser acceptance is separate from OpenCode's engineering verification. Screen-reader speech and cross-browser behavior remain unverified. The deferred standalone router-asset coupling, workspace deletion, editable preview and migrations remain out of scope. Non-fast-forward merge into main: `9cda954` (parents `3bb2b48` and `29b4676`).
 
-Increment 6: DeepSeek Flash recovered the preserved stash by message and commit, applied it without popping, resolved conflicts toward Increment 5, and kept the stash intact. OpenCode's prior independent review remains the engineering baseline. Final local gates passed formatting, locked compilation, strict Clippy, 36 Rust tests and seven JavaScript tests; the human reported broad manual browser testing passing, though not every individual criterion was explicitly verified. Non-fast-forward merge into main: `a4d1403` (parents `afacdf1` and `98d89f9`).
+Increment 6: OpenCode/DeepSeek V4.1 Flash recovered the preserved stash by message and commit, applied it without popping, resolved conflicts toward Increment 5, and kept the stash intact. OpenCode's prior independent review remains the engineering baseline. Final local gates passed formatting, locked compilation, strict Clippy, 36 Rust tests and seven JavaScript tests; the human reported broad manual browser testing passing, though not every individual criterion was explicitly verified. Non-fast-forward merge into main: `a4d1403` (parents `afacdf1` and `98d89f9`).
