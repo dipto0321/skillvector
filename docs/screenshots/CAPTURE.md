@@ -9,7 +9,7 @@ cd /path/to/skillvector
 SKILLPATH_DB="$(mktemp -d)/skillvector-docs.sqlite" GROQ_API_KEY='' cargo run --locked
 ```
 
-Open <http://127.0.0.1:3000/profiles>. The empty key forces the deterministic local coach fallback, so no account or live request is needed. For a generated-guidance capture, use a locally configured Groq key instead, but never show the key, `.env` contents or terminal output containing it.
+Open <http://127.0.0.1:3000/profiles>. The quick preview is at <http://127.0.0.1:3000/preview>. The empty key forces the deterministic local coach fallback, so no account or live request is needed. For a generated-guidance capture, use a locally configured Groq key instead, but never show the key, `.env` contents or terminal output containing it.
 
 Use synthetic names and goals only. Suggested demo data:
 
@@ -33,7 +33,7 @@ Use a clean browser window at the stated CSS viewport, 100% zoom, light color sc
 
 | Filename | CSS viewport | Export target | Page and state |
 |---|---|---|---|
-| `01-gap-preview.png` | 1440 × 1100 | 2880 × 2200 at 2× | `/` — editable preview recalculated with Python current **Beginner**, Python target **Intermediate**, FastAPI target **Intermediate**. Include the comparison table and Recalculate button. |
+| `01-gap-preview.png` | 1440 × 1100 | 2880 × 2200 at 2× | `/preview` — editable preview analyzed with Python current **Beginner**, Python target **Intermediate**, FastAPI target **Intermediate**. Include the comparison table and Analyze skill gaps button. |
 | `02-profile-directory.png` | 1440 × 1000 | 2880 × 2000 at 2× | `/profiles` — two or three synthetic learners with visible goals; include the create-profile panel if it fits cleanly. |
 | `03-adaptive-workspace.png` | 1440 × 1200 | 2880 × 2400 at 2× | `/profiles/{id}` — overview metrics, learning path, gap table and next action. Python study is complete but Python proficiency is still Beginner. |
 | `04-ai-coach.png` | 1440 × 1000 | 2880 × 2000 at 2× | `/profiles/{id}` coach section — generated guidance, or the clearly labeled local fallback. Show the optional focus field and the current milestone. |

@@ -42,7 +42,7 @@ The visual captures below are planned for the verified local build. Actual PNGs 
 
 | View | Asset | Recommended viewport | Required application state |
 |---|---|---|---|
-| Editable gap preview | `docs/screenshots/01-gap-preview.png` | 1440 × 1100 | `/`, editable sample recalculated with Python at Beginner, Python required at Intermediate and FastAPI required at Intermediate. |
+| Editable gap preview | `docs/screenshots/01-gap-preview.png` | 1440 × 1100 | `/preview`, editable sample analyzed with Python at Beginner, Python required at Intermediate and FastAPI required at Intermediate. |
 | Profile directory | `docs/screenshots/02-profile-directory.png` | 1440 × 1000 | `/profiles`, two or three synthetic learners, at least one goal visible. |
 | Adaptive workspace | `docs/screenshots/03-adaptive-workspace.png` | 1440 × 1200 | `/profiles/{id}`, metrics, path and gap table visible; one milestone cleared by study while recorded proficiency remains below target. |
 | AI Coach | `docs/screenshots/04-ai-coach.png` | 1440 × 1000 | Workspace coach panel with generated guidance or a clearly labeled local fallback. Show the optional focus field and no credentials. |
@@ -62,7 +62,8 @@ Exact capture steps, synthetic data setup and privacy rules are in [`docs/screen
 
 ### Additional functionality
 
-- **Editable quick preview:** Compare current and target levels across the catalog before creating a profile. The draft is transient and never written to learner storage.
+- **Editable quick preview:** Add or remove current and target rows without recalculating, then analyze on demand. The draft is transient and never written to learner storage.
+- **Skill relationship map:** A server-rendered map shows confirmed target skills, proficiency status, study state, explicit prerequisites and taxonomy relationships.
 - **Safe workspace deletion:** A GET page explains the impact; deletion happens only through a confirmed POST with a freshness stamp and cascading cleanup of owned records.
 - **Optional coach focus:** A learner can add a bounded, single-line topic preference to a coaching request. It is advisory input, not a persistent profile field.
 - **Graceful AI fallback:** Missing configuration, provider errors and invalid output produce clearly labeled local guidance for the current milestone instead of breaking the workspace.
@@ -112,7 +113,7 @@ SkillVector is a Rust modular monolith. One Axum process serves the HTML applica
 flowchart TB
     Browser["Browser<br/>HTML forms + HTMX"] -->|HTTP| Axum["Axum router"]
     Axum --> Templates["Askama templates"]
-    Axum --> Preview["Quick gap preview"]
+    Axum --> Preview["Quick preview"]
     Axum --> Workspace["Workspace handlers"]
     Preview --> Catalog["data/skills.json"]
     Workspace --> Catalog
@@ -142,7 +143,7 @@ flowchart TB
 
 - **Axum + Tokio:** Small, typed HTTP layer with predictable async behavior and a straightforward path from routes to server-rendered responses.
 - **Askama:** Compile-time-checked templates with contextual HTML escaping. Pages and HTMX fragments share the same typed context.
-- **HTMX:** Small progressive-enhancement layer for catalog filtering, workspace edits, preview recalculation and coaching. Native forms remain usable when the CDN script is unavailable.
+- **HTMX:** Small progressive-enhancement layer for catalog filtering, workspace edits, preview analysis and coaching. Native forms remain usable when the CDN script is unavailable.
 - **SQLite + SQLx:** A zero-service local database with embedded migrations, foreign-key enforcement and transaction support. Suitable for a trusted local demo; not a distributed database.
 - **Groq adapter behind a provider trait:** Keeps remote AI behind one boundary, makes failure explicit and lets tests use synthetic providers.
 
@@ -190,7 +191,7 @@ cd skillvector
 cargo run --locked
 ```
 
-Open <http://127.0.0.1:3000/profiles>. The editable quick preview is at <http://127.0.0.1:3000/>.
+Open <http://127.0.0.1:3000/profiles>. The learner profile directory is the primary entry point; `/` redirects there. The editable quick preview is at <http://127.0.0.1:3000/preview>.
 
 ### Environment configuration
 
@@ -231,9 +232,9 @@ cargo test --locked
 node --test tests/*.test.mjs
 ```
 
-Latest verified baseline: **36 Rust tests** and **7 JavaScript tests** passing.
+Latest verified baseline: **43 Rust tests** and **7 JavaScript tests** passing.
 
-The Rust suite covers HTTP contracts, editable preview validation and native fallback, profile isolation, deletion confirmation and stale stamps, cascading cleanup, migration upgrade from a synthetic legacy database, ID retirement, planning, study credit, provider failure categories and coach state transitions. Tests use temporary SQLite files, synthetic configuration, injected providers and loopback HTTP servers; no live AI or production data is required.
+The Rust suite covers HTTP contracts, editable preview add/remove and native fallback, stale analysis feedback, graph node and edge derivation, profile isolation, deletion confirmation and stale stamps, cascading cleanup, migration upgrade from a synthetic legacy database, ID retirement, planning, study credit, provider failure categories and coach state transitions. Tests use temporary SQLite files, synthetic configuration, injected providers and loopback HTTP servers; no live AI or production data is required.
 
 JavaScript tests cover accessible preview and workspace feedback, coach focus restoration and error clearing. They do not constitute a full browser acceptance suite. Actual screen-reader speech and cross-browser behavior remain unverified.
 

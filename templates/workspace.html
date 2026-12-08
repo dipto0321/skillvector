@@ -1,22 +1,43 @@
 {% extends "layout.html" %}
 {% block title %}{{ profile.name }}’s workspace{% endblock %}
 {% block content %}
-<header class="intro" id="overview"><p class="eyebrow">Learner workspace</p><h1>{{ profile.name }}’s workspace</h1>
-<p class="goal-title">{{ profile.goal_title }}</p><p class="meta"><span>{{ profile.goal_type|capitalize }} goal</span> · {{ profile.years }} years of experience</p></header>
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/profiles">Workspaces</a><span aria-hidden="true">/</span><span>{{ profile.name }}</span></nav>
+<header class="intro workspace-intro" id="overview">
+  <h1>{{ profile.name }}’s workspace</h1>
+  <p class="goal-title">{{ profile.goal_title }}</p>
+  <p class="meta">{{ profile.goal_type|capitalize }} · {{ profile.years }} years of experience</p>
+</header>
 {% if saved && changed.is_none() %}<p role="status" class="notice">Changes saved.</p>{% endif %}
-<dl class="metrics"><div><dt>Known skills</dt><dd>{{ known_count }}</dd></div><div><dt>Proficiency gaps</dt><dd>{{ gap_count }}</dd></div><div><dt>Milestones cleared</dt><dd>{{ path.cleared }} <small>/ {{ path.steps.len() }}</small></dd></div></dl>
-<nav class="sections" aria-label="Workspace sections"><a href="#overview">Overview</a><a href="#path">Learning path</a><a href="#coach">AI Coach</a><a href="#skills">Skills and requirements</a></nav>
+<dl class="metrics">
+  <div><dt>Known skills</dt><dd>{{ known_count }}</dd></div>
+  <div><dt>Proficiency gaps</dt><dd>{{ gap_count }}</dd></div>
+  <div><dt>Study progress</dt><dd>{{ path.cleared }}<small>/{{ path.steps.len() }}</small></dd></div>
+</dl>
+<nav class="sections" aria-label="Workspace sections"><a href="#overview">Overview</a><a href="#path">Learning path</a><a href="#coach">AI Coach</a><a href="#skill-map">Skill map</a><a href="#skills">Skills</a></nav>
 <div class="journey">{% include "path.html" %}{% include "coach.html" %}</div>
-<section id="skills" tabindex="-1"><header class="section-title"><h2>Skills and requirements</h2></header>
-<section class="panel gap-analysis"><h3>Gap analysis</h3>
-{% if path.steps.is_empty() %}<p>Confirm a requirement to calculate gaps.</p>
-{% else %}<table><caption class="sr-only">Proficiency against confirmed requirements</caption>
-<thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Required</th><th scope="col">Status</th></tr></thead><tbody>
-{% for entry in entries %}{% if let Some(target) = entry.required %}<tr><th scope="row">{{ entry.name }}</th><td>{% if let Some(current) = entry.known %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ target }}</td><td><span class="badge {{ entry.assessment(*target) }}">{{ entry.assessment(*target) }}</span></td></tr>{% endif %}{% endfor %}
-</tbody></table>{% endif %}</section>
-<div class="skill-panels">{% include "skills.html" %}</div>
-<section class="panel profile-edit" id="profile-details" tabindex="-1"><h3>Profile and goal</h3>
-<form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save details</button></form>
-<p class="footnote"><a href="/profiles/{{ profile.id }}/delete">Delete workspace</a></p></section>
+<section id="skills" tabindex="-1">
+  <header class="section-head"><h2>Skills</h2></header>
+  {% include "relationship_map.html" %}
+  <section class="panel gap-analysis">
+    <h3>Your skill gaps</h3>
+    {% if path.steps.is_empty() %}<p>Add a target skill to see your gaps.</p>
+    {% else %}
+    <div class="table-scroll">
+      <table>
+        <caption class="sr-only">Proficiency against confirmed target skills</caption>
+        <thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        {% for entry in entries %}{% if let Some(target) = entry.required %}<tr><th scope="row">{{ entry.name }}</th><td>{% if let Some(current) = entry.known %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ target }}</td><td><span class="badge {{ entry.assessment(*target) }}">{{ entry.assessment(*target) }}</span></td></tr>{% endif %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  <div class="skill-panels">{% include "skills.html" %}</div>
+  <section class="panel profile-edit" id="profile-details" tabindex="-1">
+    <h3>Profile details</h3>
+    <form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save changes</button></form>
+    <p class="footnote"><a class="danger-link" href="/profiles/{{ profile.id }}/delete">Delete workspace</a></p>
+  </section>
 </section>
 {% endblock %}

@@ -1,37 +1,44 @@
 <section class="panel path" id="path" tabindex="-1" aria-labelledby="path-heading">
-<div class="section-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17v-5a2 2 0 0 1 2-2h9m-4-4 4 4-4 4"/><circle cx="5" cy="19" r="2"/></svg><h2 id="path-heading">Learning path</h2></div>
+<div class="section-head"><h2 id="path-heading">Learning path</h2></div>
 
 {% if let Some(entry) = changed %}
-{% if let Some(target) = entry.required %}<p role="status" class="notice">Updated path for {{ entry.name }}: target {{ target }}, proficiency {{ entry.assessment(*target) }}.{% if let Some(level) = entry.studied %} Study credit retained through {{ level }}.{% endif %}</p>
-{% else %}<p role="status" class="notice">{{ entry.name }} is outside the current path.</p>{% endif %}
+{% if let Some(target) = entry.required %}<p role="status" class="notice">Path updated for {{ entry.name }}: target {{ target }}, proficiency {{ entry.assessment(*target) }}.{% if let Some(level) = entry.studied %} Study credit kept through {{ level }}.{% endif %}</p>
+{% else %}<p role="status" class="notice">{{ entry.name }} is no longer on this path.</p>{% endif %}
 {% endif %}
-{% if path.steps.is_empty() %}<div class="empty compact"><img src="/assets/vector.svg" width="32" height="32" alt=""><h3>Plan your first milestone</h3><p>Confirm a requirement to start your learning path.</p><a href="#catalog">Browse the skill catalog →</a></div>
+{% if path.steps.is_empty() %}<div class="empty compact"><img src="/assets/vector.svg" width="32" height="32" alt=""><h3>Start your learning path</h3><p>Add a target skill to begin.</p><a href="#catalog">Browse skills</a></div>
 {% else %}
-<progress aria-label="Milestones cleared" value="{{ path.cleared }}" max="{{ path.steps.len() }}"></progress>
-<p class="progress-copy">{{ path.cleared }} of {{ path.steps.len() }} current milestones cleared through study or self-assessed proficiency.</p>
-{% if let Some(name) = path.next %}<p>Next study step: <strong>{{ name }}</strong></p>
-{% else %}<p class="notice">All current milestones are cleared. <a href="#skills">Review your self-assessed levels</a>.</p>{% endif %}
+<progress aria-label="Milestones complete" value="{{ path.cleared }}" max="{{ path.steps.len() }}"></progress>
+<p class="progress-copy">{{ path.cleared }} of {{ path.steps.len() }} milestones complete.</p>
+{% if let Some(name) = path.next %}<p class="next-step">Next milestone: <strong>{{ name }}</strong></p>
+{% else %}<p class="notice">All milestones complete. <a href="#skills">Review your skills</a>.</p>{% endif %}
 {% endif %}
 {% if !path.steps.is_empty() %}
 <ol class="timeline">
 {% for step in path.steps %}
 <li class="{% if step.cleared %}cleared{% else if step.ready %}ready{% else %}blocked{% endif %}">
-<div class="step-title"><h3>{{ step.entry.name }}</h3><span class="badge">{% if step.cleared %}Cleared{% else if step.ready %}Ready to study{% else %}Blocked{% endif %}</span></div>
-<p class="step-target">Target · {{ step.target }}</p>
+<div class="step-head">
+  <span class="step-icon" aria-hidden="true">
+    {% if step.cleared %}<svg viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"></path></svg>
+    {% else if step.ready %}<svg viewBox="0 0 20 20"><path d="M5 10h10m-4-4 4 4-4 4"></path></svg>
+    {% else %}<svg viewBox="0 0 20 20"><rect x="5" y="9" width="10" height="7" rx="2"></rect><path d="M7 9V6a3 3 0 0 1 6 0v3"></path></svg>{% endif %}
+  </span>
+  <div class="step-title"><h3>{{ step.entry.name }}</h3><span class="badge">{% if step.cleared %}Complete{% else if step.ready %}Ready{% else %}Blocked{% endif %}</span></div>
+</div>
+<p class="step-target">Target: {{ step.target }}</p>
 {% if let Some(current) = step.entry.known %}
-{% if *current >= step.target %}<p>Proficiency satisfied at {{ current }}.</p>
-{% else %}<p>Upgrade needed from {{ current }} to {{ step.target }}.</p>{% endif %}
-{% else %}<p>Missing from your skill profile.</p>{% endif %}
-{% if let Some(level) = step.entry.studied %}<p>Completed study through {{ level }}.</p>{% endif %}
-{% for dependency in step.dependencies %}<p>Prerequisite {% if dependency.cleared %}satisfied{% else %}unmet{% endif %}: {{ dependency.name }} · {{ dependency.target }}.</p>{% endfor %}
+{% if *current >= step.target %}<p>You’re at {{ current }} — target met.</p>
+{% else %}<p>You’re at {{ current }}; {{ step.target }} needed.</p>{% endif %}
+{% else %}<p>Not recorded yet.</p>{% endif %}
+{% if let Some(level) = step.entry.studied %}<p class="step-note">Study complete through {{ level }}.</p>{% endif %}
+{% for dependency in step.dependencies %}<p class="step-dependency">Requires {{ dependency.name }} at {{ dependency.target }}{% if dependency.cleared %} · met{% endif %}.</p>{% endfor %}
 {% if step.ready %}
 <form method="post" action="/profiles/{{ profile.id }}/complete" hx-post="/profiles/{{ profile.id }}/complete" hx-select="main" hx-target="main" hx-swap="outerHTML">
 <input type="hidden" name="skill" value="{{ step.entry.id }}"><input type="hidden" name="level" value="{{ step.target }}">
-<button>Mark {{ step.entry.name }} {{ step.target }} study complete</button></form>
-{% else if !step.cleared %}<p>Waiting for prerequisite study or proficiency.</p>{% endif %}</li>
+<button class="primary" aria-label="Mark {{ step.entry.name }} {{ step.target }} study complete">Complete study</button></form>
+{% else if !step.cleared %}<p class="step-note">Finish the required skills first.</p>{% endif %}</li>
 {% endfor %}
 </ol>
-<p class="footnote">Completing study records practice. Update your skill level separately when you can demonstrate it.</p>
+<p class="footnote">Study completion records practice. Update your skill level separately when you can demonstrate it.</p>
 {% endif %}
-{% for entry in entries %}{% if entry.required.is_none() %}{% if let Some(level) = entry.studied %}<p>Retained study outside the current path: {{ entry.name }} through {{ level }}.</p>{% endif %}{% endif %}{% endfor %}
+{% for entry in entries %}{% if entry.required.is_none() %}{% if let Some(level) = entry.studied %}<p class="footnote">Study credit kept: {{ entry.name }} at {{ level }}.</p>{% endif %}{% endif %}{% endfor %}
 </section>

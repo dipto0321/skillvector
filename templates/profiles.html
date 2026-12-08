@@ -1,27 +1,45 @@
 {% extends "layout.html" %}
-{% block title %}Learner profiles{% endblock %}
+{% block title %}Your learning workspaces{% endblock %}
 {% block profiles_nav %}aria-current="page"{% endblock %}
 {% block content %}
-<header class="intro"><p class="eyebrow">Give your skills direction.</p><h1>Learner profiles</h1>
-<p>Open a workspace to review skills, set a goal and follow an adaptive learning path with personalized AI coaching.</p></header>
+<header class="intro page-head">
+  <div>
+    <h1>Your learning workspaces</h1>
+    <p>Build your skills with personalized learning paths that adapt as you progress.</p>
+  </div>
+  <a class="primary button-link" href="#create-profile">Create workspace</a>
+</header>
 {% if deleted %}<p class="notice" role="status">Workspace deleted.</p>{% endif %}
-<div class="directory">
-<section aria-labelledby="directory-heading">
-  <div class="section-title"><h2 id="directory-heading">Your workspaces</h2><span class="count">{{ profiles.len() }}</span></div>
+<section class="directory-section" aria-labelledby="directory-heading">
+  <div class="section-head"><h2 id="directory-heading">Existing learner workspaces</h2><span class="count">{{ profiles.len() }}</span></div>
   {% if profiles.is_empty() %}
-  <div class="empty"><img src="/assets/vector.svg" width="40" height="40" alt=""><h3>Your first workspace starts here</h3>
-  <p>Create a profile to map the skills you have to the goal you want to reach.</p><a href="#create-profile">Create a profile <span aria-hidden="true">→</span></a></div>
+  <div class="empty">
+    <img src="/assets/vector.svg" width="40" height="40" alt="">
+    <h3>Start your learning journey</h3>
+    <p>Create a workspace to turn your goals into a clear, adaptive learning path.</p>
+    <a class="primary button-link" href="#create-profile">Create workspace</a>
+  </div>
   {% else %}
-  <ul class="directory-list">{% for learner in profiles %}
-    <li><a class="profile-link" href="/profiles/{{ learner.id }}">
-      <span class="avatar" aria-hidden="true">{{ learner.name.chars().next().unwrap_or('•') }}</span>
-      <span><strong>{{ learner.name }}</strong><span class="goal-line">{{ learner.goal_title }}</span>
-      <small>{{ learner.goal_type|capitalize }} goal · {{ learner.years }} years of experience</small></span>
-      <span class="open-link">Open workspace <span aria-hidden="true">↗</span></span>
-    </a></li>
+  <ul class="workspace-grid">{% for learner in profiles %}
+    <li>
+      <article class="workspace-card">
+        <a class="workspace-card-main" href="/profiles/{{ learner.id }}">
+          <span class="avatar" aria-hidden="true">{{ learner.name.chars().next().unwrap_or('•') }}</span>
+          <div>
+            <h3>{{ learner.name }}</h3>
+            <p class="goal-line">{{ learner.goal_title }}</p>
+            <p class="meta">{{ learner.goal_type|capitalize }} · {{ learner.years }} years of experience</p>
+          </div>
+          <span class="open-link">Open workspace <span aria-hidden="true">→</span></span>
+        </a>
+        <a class="workspace-delete" href="/profiles/{{ learner.id }}/delete" aria-label="Delete {{ learner.name }} workspace">Delete</a>
+      </article>
+    </li>
   {% endfor %}</ul>{% endif %}
 </section>
-<section class="panel create" id="create-profile"><h2>Create a profile</h2>
-<form method="post" action="/profiles">{% include "details.html" %}<button class="primary">Create workspace <span aria-hidden="true">→</span></button></form></section>
-</div>
+<section class="panel create" id="create-profile">
+  <div class="section-head"><h2>Create learner workspace</h2></div>
+  <p class="section-copy">Set a goal and we’ll help you map the skills you need.</p>
+  <form method="post" action="/profiles">{% include "details.html" %}<button class="primary">Create workspace</button></form>
+</section>
 {% endblock %}

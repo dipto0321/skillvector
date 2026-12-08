@@ -65,17 +65,14 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
     let work = "/profiles/1";
     let edit = "/profiles/1/skills";
     let get = |url| request(&app, url, None);
-    assert!(
-        get("/profiles")
-            .await
-            .1
-            .contains("adaptive learning path with personalized AI coaching")
-    );
+    assert!(get("/profiles").await.1.contains(
+        "Build your skills with personalized learning paths that adapt as you progress."
+    ));
     assert!(
         get("/profiles/1?target=430")
             .await
             .1
-            .contains("Python is a broader skill behind FastAPI")
+            .contains("Python is a broader skill for FastAPI.")
     );
     assert!(
         get("/profiles/1?q=FastAPI")
@@ -92,9 +89,9 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
     for (form, expected) in [
         (
             "skill=430&action=required&level=Beginner",
-            "Python is a broader skill behind FastAPI",
+            "Python is a broader skill for FastAPI.",
         ),
-        ("skill=75&action=dismiss", "No broader skills to suggest"),
+        ("skill=75&action=dismiss", "No related skills found"),
         (
             "skill=75&action=required&level=Intermediate",
             &gap_row("Python", "Unrecorded", "Intermediate", "Missing"),
@@ -121,6 +118,21 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
             StatusCode::SEE_OTHER
         );
         assert!(get(work).await.1.contains(expected), "{expected}");
+    }
+    let page = get(work).await.1;
+    for expected in [
+        "id=\"relationship-heading\"",
+        "class=\"relationship-map\"",
+        "marker-end=\"url(#arrow-prerequisite)\"",
+        "marker-end=\"url(#arrow-taxonomy)\"",
+        "milestone-ready",
+        "milestone-blocked",
+        ">Missing<",
+        "Text version of the skill map",
+        "Requires Python at",
+        "Related skill: Python.",
+    ] {
+        assert!(page.contains(expected), "{expected}");
     }
     assert_eq!(
         request(&app, edit, Some("skill=75&action=remove-required"))
@@ -159,11 +171,27 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
         "Backend",
         "Service design",
         "value=\"7\"",
+        "Demo DSL",
+        "relationship-node status-",
+        "Text version of the skill map",
         &gap_row("Demo DSL", "Unrecorded", "Advanced", "Missing"),
         &gap_row("FastAPI", "Unrecorded", "Beginner", "Missing"),
     ] {
         assert!(page.contains(expected), "{expected}");
     }
+}
+
+#[tokio::test]
+async fn relationship_map_is_empty_without_requirements() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = skillpath::storage::open(&dir.path().join("empty-map.db"))
+        .await
+        .unwrap();
+    let app = skillpath::workspace_routes(pool);
+    request(&app, "/profiles", Some(PROFILE)).await;
+    let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains("Add target skills to see how they connect."));
+    assert!(!page.contains("relationship-node status-"));
 }
 #[tokio::test]
 async fn bad_requests_and_failed_transactions_are_controlled() {
@@ -210,7 +238,7 @@ async fn bad_requests_and_failed_transactions_are_controlled() {
         if url == "/profiles" {
             assert_eq!(
                 message.as_deref(),
-                Some("Check the name, experience (0-80 years), summary and goal fields.")
+                Some("Check your name, experience, summary and goal.")
             );
         }
     }
@@ -232,16 +260,13 @@ async fn bad_requests_and_failed_transactions_are_controlled() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(
         message.as_deref(),
-        Some("Select an existing profile and skill.")
+        Some("Choose an existing workspace and skill.")
     );
     pool.close().await;
     let (status, body, _, message) = request(&app, "/profiles", None).await;
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-    assert_eq!(body, "Could not access the workspace. Please retry.");
-    assert_eq!(
-        message.as_deref(),
-        Some("Could not access the workspace. Please retry.")
-    );
+    assert_eq!(body, "Something went wrong. Try again.");
+    assert_eq!(message.as_deref(), Some("Something went wrong. Try again."));
 }
 
 #[tokio::test]
@@ -288,7 +313,7 @@ async fn membership_edits_are_unique_ordered_and_scoped_to_one_learner() {
         request(&app, "/profiles/2", None)
             .await
             .1
-            .contains("Confirm a requirement to calculate gaps.")
+            .contains("Add a target skill to see your gaps.")
     );
     let custom = "name=Example+tool&action=known&level=Beginner";
     assert_eq!(
@@ -348,13 +373,13 @@ async fn study_credit_survives_replanning_and_restart() {
     assert_eq!(blocked_status, StatusCode::CONFLICT);
     assert_eq!(
         blocked_message.as_deref(),
-        Some("This step is no longer actionable at that target. Refresh the path.")
+        Some("This step changed. Refresh the page and try again.")
     );
     assert!(
         request(&app, "/profiles/1", None)
             .await
             .1
-            .contains("Prerequisite unmet: Python · Intermediate.")
+            .contains("Requires Python at Intermediate.")
     );
     let (a, b) = tokio::join!(
         request(&app, complete, Some(python)),
@@ -370,9 +395,12 @@ async fn study_credit_survives_replanning_and_restart() {
     assert!(page.contains("<dt>Known skills</dt><dd>0</dd>"));
     assert!(page.contains("<dt>Proficiency gaps</dt><dd>2</dd>"));
     assert!(page.contains("value=\"1\" max=\"2\""));
-    assert!(page.contains("Next study step: <strong>FastAPI"));
+    assert!(page.contains("Next milestone: <strong>FastAPI"));
     assert!(page.contains(&gap_row("Python", "Unrecorded", "Intermediate", "Missing")));
-    assert!(page.contains("Prerequisite satisfied: Python · Intermediate."));
+    assert!(page.contains("Requires Python at Intermediate · met."));
+    assert!(page.contains("milestone-cleared"));
+    assert!(page.contains("Study: Intermediate"));
+    assert!(page.contains("relationship-node status-"));
     for (url, form, status) in [
         (edit, "skill=75&action=required&level=Advanced", 303),
         (complete, python, 409),
@@ -383,8 +411,8 @@ async fn study_credit_survives_replanning_and_restart() {
         assert_eq!(request(&app, url, Some(form)).await.0, status);
     }
     let page = request(&app, "/profiles/1", None).await.1;
-    assert!(page.contains("0 of 1 current milestones"));
-    assert!(page.contains("Retained study outside the current path: Python through Intermediate"));
+    assert!(page.contains("0 of 1 milestones complete"));
+    assert!(page.contains("Study credit kept: Python at Intermediate"));
     assert_eq!(request(&app, complete, Some(fastapi)).await.0, 303);
     drop(app);
     pool.close().await;
@@ -405,7 +433,7 @@ async fn study_credit_survives_replanning_and_restart() {
             request(&app, &format!("/profiles/{profile}"), None)
                 .await
                 .1
-                .contains(&format!("{expected} current milestones"))
+                .contains(&format!("{expected} milestones complete"))
         );
     }
 }
@@ -428,7 +456,7 @@ async fn requirement_controls_keep_focus_ids_and_skill_names_across_updates() {
         assert_eq!(status, 303);
         assert_eq!(location, "/profiles/1?saved=true&changed=75");
         let page = request(&app, &location, None).await.1;
-        assert!(page.contains(&format!("Updated path for Python: target {level}")));
+        assert!(page.contains(&format!("Path updated for Python: target {level}")));
         for control in [
             r#"<select id="requirement-75-level" aria-label="Level for Python requirement""#,
             r#"<button id="requirement-75-update" aria-label="Update Python requirement""#,
@@ -512,7 +540,7 @@ async fn workspace_deletion_is_confirmed_post_only_and_cascades_to_owned_records
         assert_eq!(status, 409);
         assert_eq!(
             message.as_deref(),
-            Some("Review the current workspace before confirming deletion.")
+            Some("This workspace changed. Review it again before deleting.")
         );
     }
     assert_eq!(request(&app, "/profiles/1", None).await.0, 200);
@@ -536,7 +564,7 @@ async fn workspace_deletion_is_confirmed_post_only_and_cascades_to_owned_records
     assert_eq!(status, 409);
     assert_eq!(
         message.as_deref(),
-        Some("Review the current workspace before confirming deletion.")
+        Some("This workspace changed. Review it again before deleting.")
     );
     let page = request(&app, "/profiles/1/delete", None).await.1;
     let stamp = page

@@ -1,22 +1,21 @@
 <div id="coach-content">
-{% if let Some(milestone) = coach.milestone %}<div class="target"><p class="eyebrow">Current learning target</p><h3>{{ milestone }}</h3></div>{% endif %}
+{% if let Some(milestone) = coach.milestone %}<div class="target"><h3>{{ milestone }}</h3></div>{% endif %}
 <p role="status" id="coach-status">{{ coach.message }}</p>
-{% if let Some(advice) = coach.advice %}<div id="coach-advice" class="{% if coach.retry %}local{% else %}generated{% endif %}">
-<h4>Learning strategy</h4><p>{{ advice.strategy }}</p><h4>Why this approach</h4><p>{{ advice.rationale }}</p>
-<h4>Learning objectives</h4><ul>{% for item in advice.objectives %}<li>{{ item }}</li>{% endfor %}</ul>
-<h4>Practical exercises</h4><ol>{% for item in advice.exercises %}<li>{{ item }}</li>{% endfor %}</ol>
-<h4>Completion criteria</h4><ul>{% for item in advice.criteria %}<li>{{ item }}</li>{% endfor %}</ul>
-</div>{% endif %}
 {% if coach.milestone.is_some() %}
 <form id="coach-form" method="post" action="/profiles/{{ coach.id }}/coach" hx-post="/profiles/{{ coach.id }}/coach" hx-target="#coach-content" hx-swap="outerHTML" hx-sync="this:drop">
 <input type="hidden" name="stamp" value="{{ coach.stamp }}">
-<p>Get a study strategy, exercises and completion criteria based on your skills and progress. Guidance uses Groq when available.</p>
-<label for="coach-focus">What would you like to focus on? <small>Optional</small></label>
-<input id="coach-focus" name="focus" maxlength="400" value="{{ coach.focus }}" aria-describedby="focus-help">
-<small id="focus-help">Your focus is sent to Groq with this request. Leave it blank for general milestone guidance.</small>
-<br><button id="generate-coach">{% if coach.retry %}Retry AI guidance{% else %}Generate AI guidance{% endif %}</button>
+<label for="coach-focus">Optional focus</label>
+<input id="coach-focus" name="focus" maxlength="400" value="{{ coach.focus }}" placeholder="e.g. Hands-on exercises using SQL" aria-describedby="focus-help">
+<small id="focus-help">Sent to Groq with this request. Leave blank for general guidance.</small>
+<button id="generate-coach" class="primary">{% if coach.retry %}Try again{% else %}Generate guidance{% endif %}</button>
 </form>{% endif %}
-{% if coach.recovery %}<a class="coach-action" id="coach-recover" href="/profiles/{{ coach.id }}">Reopen current workspace</a>
-{% else if coach.standalone %}<a class="coach-action" id="coach-return" href="/profiles/{{ coach.id }}">Back to this workspace</a>
-{% else if coach.completed %}<a class="coach-action" id="coach-review" href="#skills">Review your recorded proficiency</a>{% endif %}
+{% if let Some(advice) = coach.advice %}<div id="coach-advice" class="{% if coach.retry %}local{% else %}generated{% endif %}">
+<h4>Strategy</h4><p>{{ advice.strategy }}</p><h4>Why it fits</h4><p>{{ advice.rationale }}</p>
+<h4>What you’ll learn</h4><ul>{% for item in advice.objectives %}<li>{{ item }}</li>{% endfor %}</ul>
+<h4>Practice</h4><ol>{% for item in advice.exercises %}<li>{{ item }}</li>{% endfor %}</ol>
+<h4>Done when</h4><ul>{% for item in advice.criteria %}<li>{{ item }}</li>{% endfor %}</ul>
+</div>{% endif %}
+{% if coach.recovery %}<a class="coach-action" id="coach-recover" href="/profiles/{{ coach.id }}">Reopen workspace</a>
+{% else if coach.standalone %}<a class="coach-action" id="coach-return" href="/profiles/{{ coach.id }}">Back to workspace</a>
+{% else if coach.completed %}<a class="coach-action" id="coach-review" href="#skills">Review your skills</a>{% endif %}
 </div>

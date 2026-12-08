@@ -20,27 +20,27 @@ pub(crate) trait Provider: Clone + Send + Sync + 'static {
 
 #[derive(thiserror::Error, Debug, PartialEq)]
 pub(crate) enum Failure {
-    #[error("Check the local Groq key and model configuration.")]
+    #[error("AI coaching isn’t configured. Add a Groq API key to use it.")]
     Configuration,
-    #[error("Groq could not authenticate this request. Check the configured key.")]
+    #[error("Groq couldn’t authenticate. Check your API key.")]
     Authentication,
-    #[error("Groq is rate limiting requests. Wait before retrying.")]
+    #[error("Groq is busy. Wait a moment and try again.")]
     RateLimited,
-    #[error("The coach timed out. Try again later.")]
+    #[error("Guidance took too long. Try again.")]
     Timeout,
-    #[error("The provider could not be reached. Check your connection.")]
+    #[error("Can’t reach the AI provider. Check your connection.")]
     Network,
-    #[error("Groq denied access. Check the model permissions for the configured key.")]
+    #[error("Groq denied access. Check your model permissions.")]
     Permission,
-    #[error("Groq rejected this request. Check model availability and request compatibility.")]
+    #[error("Groq couldn’t process this request. Check the model setting.")]
     Rejected,
-    #[error("The provider response exceeded the coach size limit.")]
+    #[error("The AI response was too large. Try again.")]
     Oversized,
-    #[error("The provider reached the output token limit before finishing guidance.")]
+    #[error("The AI response was cut off. Try again.")]
     Truncated,
-    #[error("Groq could not serve this request. Check the model or try later.")]
+    #[error("Groq couldn’t serve this request. Try again later.")]
     Provider,
-    #[error("The provider returned incomplete or unusable guidance.")]
+    #[error("The AI returned an unusable response. Try again.")]
     Invalid,
 }
 
@@ -186,7 +186,7 @@ impl Context {
         };
         Guidance {
             strategy: format!("Practice one behavior in {milestone}. {base} Use the example as test data."),
-            rationale: format!("Your path has cleared {} of {} milestones. This practice targets the next {} milestone.",self.cleared,self.total,self.target),
+            rationale: format!("You’ve completed {} of {} milestones. This practice targets your next {} milestone.",self.cleared,self.total,self.target),
             objectives: vec![format!("Explain where {milestone} fits in the goal and identify one behavior you can test.")],
             exercises: vec![format!("Write a small {milestone} example for the chosen input. {exercise}")],
             criteria: vec!["Run the example with a typical input and a boundary input. For each, record the expected and actual output and verify that they match.".into()]
