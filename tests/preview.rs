@@ -9,7 +9,7 @@ async fn submit(body: &str) -> (StatusCode, String) {
 }
 
 async fn submit_with_type(body: &str, content_type: Option<&str>) -> (StatusCode, String) {
-    let mut request = Request::post("/gaps/preview");
+    let mut request = Request::post("/gaps/preview").header("hx-request", "true");
     if let Some(content_type) = content_type {
         request = request.header("content-type", content_type);
     }
@@ -41,6 +41,8 @@ async fn home_connects_the_goal_form_to_the_fragment() {
         "id=\"preview\"",
         "id=\"preview-form\"",
         "id=\"preview-error\" role=\"alert\"",
+        "adaptive learning path",
+        "personalized AI coaching",
         "value=\"75\"",
         "value=\"430\"",
     ] {
@@ -116,4 +118,25 @@ async fn percent_encoded_invalid_id_is_rejected() {
         assert_eq!(status, StatusCode::BAD_REQUEST);
         assert_eq!(message, "Select skills from the displayed goal.");
     }
+}
+
+#[tokio::test]
+async fn native_preview_returns_branded_results_and_navigation() {
+    let request = Request::post("/gaps/preview")
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body(Body::from("known=75"))
+        .unwrap();
+    let response = skillpath::router().unwrap().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 16384).await.unwrap();
+    let page = std::str::from_utf8(&bytes).unwrap();
+    for expected in [
+        "<!doctype html>",
+        "Preview results · SkillVector",
+        "<li>FastAPI</li>",
+        "Return to quick gap preview",
+    ] {
+        assert!(page.contains(expected), "{expected}");
+    }
+    assert!(!page.contains("<li>Python</li>"));
 }

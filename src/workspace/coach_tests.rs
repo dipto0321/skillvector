@@ -83,6 +83,30 @@ async fn post_coach(app: Router, id: i64, stamp: String) -> String {
     assert!(body.starts_with("<div id=\"coach-content\">") && !body.contains("<html"));
     body
 }
+async fn post_coach_native(app: Router, id: i64, stamp: String) -> String {
+    let res = app
+        .oneshot(
+            Request::post(format!("/profiles/{id}/coach"))
+                .header("content-type", "application/x-www-form-urlencoded")
+                .body(Body::from(format!("stamp={stamp}")))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let body =
+        String::from_utf8(to_bytes(res.into_body(), 200_000).await.unwrap().to_vec()).unwrap();
+    assert!(body.starts_with("<!doctype html>"));
+    body
+}
+async fn get_page(app: Router, uri: &str) -> String {
+    let res = app
+        .oneshot(Request::get(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    String::from_utf8(to_bytes(res.into_body(), 200_000).await.unwrap().to_vec()).unwrap()
+}
 #[tokio::test]
 async fn guidance_tracks_persisted_inputs_and_preserves_learner_state() {
     let (_dir, pool, id) = fixture().await;
@@ -266,7 +290,40 @@ async fn native_stale_post_returns_a_full_recovery_page() {
             .to_vec(),
     )
     .unwrap();
-    assert!(html.starts_with("<!doctype html>") && html.contains("<main>"));
+    assert!(html.starts_with("<!doctype html>") && html.contains("<main id=\"main-content\""));
     assert_stale(&html);
     assert!(html.contains(&format!("id=\"coach-recover\" href=\"/profiles/{id}\"")));
+}
+
+#[tokio::test]
+async fn coach_actions_match_embedded_completed_and_standalone_states() {
+    let (_dir, pool, id) = fixture().await;
+    storage::edit_skill(&pool, id, 75, "required", Level::Intermediate)
+        .await
+        .unwrap();
+    let app = routes_with_provider(pool.clone(), Recording::default());
+    let stamp = snapshot(&pool, id).await;
+
+    let generated = post_coach(app.clone(), id, stamp.clone()).await;
+    assert!(
+        !generated.contains("coach-recover") && !generated.contains("Reopen current workspace")
+    );
+    assert!(generated.contains("id=\"generate-coach\""));
+
+    let standalone = post_coach_native(app.clone(), id, stamp).await;
+    assert!(standalone.contains("id=\"coach-return\""));
+    assert!(!standalone.contains("id=\"coach-recover\""));
+
+    storage::complete(&pool, id, 75, Level::Intermediate)
+        .await
+        .ok()
+        .unwrap();
+    let workspace = get_page(app.clone(), "/profiles/1").await;
+    assert!(workspace.contains("id=\"coach-review\" href=\"#skills\""));
+    assert!(!workspace.contains("id=\"coach-recover\""));
+
+    let completed = post_coach_native(app, id, snapshot(&pool, id).await).await;
+    assert!(completed.contains("All current milestones are cleared"));
+    assert!(completed.contains("id=\"coach-return\""));
+    assert!(!completed.contains("id=\"coach-recover\""));
 }

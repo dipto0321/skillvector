@@ -1,26 +1,21 @@
-{% extends "layout.html" %}{% block content %}
-<h1>{{ profile.name }}’s workspace</h1>{% if saved %}<p role="status">Changes saved.</p>{% endif %}
-{% include "path.html" %}
-{% include "coach.html" %}
-<section><h2>Profile and goal</h2><form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save details</button></form></section>
-<section><h2>My skills</h2>
-{% if !has_known %}<p>Choose a skill from the catalog below.</p>{% endif %}
-{% for entry in entries %}{% if let Some(current) = entry.known %}<form method="post" action="/profiles/{{ profile.id }}/skills" hx-post="/profiles/{{ profile.id }}/skills" hx-select="main" hx-target="main" hx-swap="outerHTML"><strong>{{ entry.name }}</strong> <input type="hidden" name="skill" value="{{ entry.id }}">
-<label>Level <select name="level">{% for value in Level::ALL %}<option {% if value == *current %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
-<button name="action" value="known">Update</button> <button name="action" value="remove-known">Remove</button></form>{% endif %}{% endfor %}</section>
-<section><h2>Confirmed requirements</h2>
-{% if !has_required %}<p>Choose a skill from the catalog below.</p>{% endif %}
-{% for entry in entries %}{% if let Some(current) = entry.required %}<form method="post" action="/profiles/{{ profile.id }}/skills" hx-post="/profiles/{{ profile.id }}/skills" hx-select="main" hx-target="main" hx-swap="outerHTML"><strong>{{ entry.name }}</strong> <input type="hidden" name="skill" value="{{ entry.id }}">
-<label>Level <select id="requirement-{{ entry.id }}-level" aria-label="Level for {{ entry.name }} requirement" name="level">{% for value in Level::ALL %}<option {% if value == *current %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
-<button id="requirement-{{ entry.id }}-update" aria-label="Update {{ entry.name }} requirement" name="action" value="required">Update</button> <button aria-label="Remove {{ entry.name }} requirement" name="action" value="remove-required">Remove</button></form>{% endif %}{% endfor %}</section>
-<section><h2>Skill catalog</h2><form method="get" hx-get="/profiles/{{ profile.id }}" hx-select="#options" hx-target="#options" hx-swap="outerHTML"><label>Filter by name <input name="q" value="{{ q }}"></label><button>Search</button></form>
-<div id="options">{% if matches.is_empty() %}<p>No matching skills.</p>{% else %}
-<form method="post" action="/profiles/{{ profile.id }}/skills" hx-post="/profiles/{{ profile.id }}/skills" hx-select="main" hx-target="main" hx-swap="outerHTML"><label>Skill <select name="skill">{% for entry in matches %}<option value="{{ entry.id }}">{{ entry.name }}</option>{% endfor %}</select></label><label>Level <select name="level">{% for value in Level::ALL %}<option>{{ value }}</option>{% endfor %}</select></label>
-<button name="action" value="known">Save to my skills</button> <button name="action" value="required">Confirm requirement</button></form>{% endif %}</div>
-<form method="post" action="/profiles/{{ profile.id }}/custom" hx-post="/profiles/{{ profile.id }}/custom" hx-select="main" hx-target="main" hx-swap="outerHTML"><label>Custom skill <input required maxlength="80" name="name"></label><label>Level <select name="level">{% for value in Level::ALL %}<option>{{ value }}</option>{% endfor %}</select></label><button name="action" value="known">Create as my skill</button> <button name="action" value="required">Create as requirement</button></form></section>
-<section><h2>Discover related skills</h2><form method="get"><label>Explore a taxonomy skill <select name="target">{% for entry in entries %}{% if entry.id > 0 %}<option value="{{ entry.id }}">{{ entry.name }}</option>{% endif %}{% endfor %}</select></label><button>Discover ancestors</button></form>
-{% if suggestions.is_empty() %}<p>No new ancestors to suggest. Explore another skill or confirm a requirement.</p>{% endif %}
-{% for item in suggestions %}<form method="post" action="/profiles/{{ profile.id }}/skills" hx-post="/profiles/{{ profile.id }}/skills" hx-select="main" hx-target="main" hx-swap="outerHTML"><p>{{ item.skill.name }} is an ancestor of {{ item.source }} in the taxonomy.</p><input type="hidden" name="skill" value="{{ item.skill.id }}"><label>Level <select name="level">{% for value in Level::ALL %}<option>{{ value }}</option>{% endfor %}</select></label><button name="action" value="required">Accept {{ item.skill.name }}</button> <button name="action" value="dismiss">Dismiss</button></form>{% endfor %}</section>
-<section><h2>Gap analysis</h2>{% if !has_required %}<p>Confirm a requirement to calculate gaps.</p>{% endif %}
-<ul>{% for entry in entries %}{% if let Some(target) = entry.required %}<li>{{ entry.name }} · {{ entry.assessment(*target) }} · target {{ target }}{% if let Some(current) = entry.known %}, current {{ current }}{% endif %}</li>{% endif %}{% endfor %}</ul></section>
+{% extends "layout.html" %}
+{% block title %}{{ profile.name }}’s workspace{% endblock %}
+{% block content %}
+<header class="intro" id="overview"><p class="eyebrow">Learner workspace</p><h1>{{ profile.name }}’s workspace</h1>
+<p class="goal-title">{{ profile.goal_title }}</p><p class="meta"><span>{{ profile.goal_type|capitalize }} goal</span> · {{ profile.years }} years of experience</p></header>
+{% if saved && changed.is_none() %}<p role="status" class="notice">Changes saved.</p>{% endif %}
+<dl class="metrics"><div><dt>Known skills</dt><dd>{{ known_count }}</dd></div><div><dt>Proficiency gaps</dt><dd>{{ gap_count }}</dd></div><div><dt>Milestones cleared</dt><dd>{{ path.cleared }} <small>/ {{ path.steps.len() }}</small></dd></div></dl>
+<nav class="sections" aria-label="Workspace sections"><a href="#overview">Overview</a><a href="#path">Learning path</a><a href="#coach">AI Coach</a><a href="#skills">Skills and requirements</a></nav>
+<div class="journey">{% include "path.html" %}{% include "coach.html" %}</div>
+<section id="skills" tabindex="-1"><header class="section-title"><h2>Skills and requirements</h2></header>
+<section class="panel gap-analysis"><h3>Gap analysis</h3>
+{% if path.steps.is_empty() %}<p>Confirm a requirement to calculate gaps.</p>
+{% else %}<table><caption class="sr-only">Proficiency against confirmed requirements</caption>
+<thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Required</th><th scope="col">Status</th></tr></thead><tbody>
+{% for entry in entries %}{% if let Some(target) = entry.required %}<tr><th scope="row">{{ entry.name }}</th><td>{% if let Some(current) = entry.known %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ target }}</td><td><span class="badge {{ entry.assessment(*target) }}">{{ entry.assessment(*target) }}</span></td></tr>{% endif %}{% endfor %}
+</tbody></table>{% endif %}</section>
+<div class="skill-panels">{% include "skills.html" %}</div>
+<section class="panel profile-edit" id="profile-details" tabindex="-1"><h3>Profile and goal</h3>
+<form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save details</button></form></section>
+</section>
 {% endblock %}

@@ -140,8 +140,8 @@ struct Workspace<'a> {
     coach: Panel,
     path: Plan<'a>,
     changed: Option<&'a Entry>,
-    has_known: bool,
-    has_required: bool,
+    known_count: usize,
+    gap_count: usize,
     profile: Profile,
     entries: &'a [Entry],
     matches: Vec<&'a Entry>,
@@ -177,8 +177,15 @@ async fn show(
             .iter()
             .find(|entry| Some(entry.id) == filter.changed),
         path,
-        has_known: entries.iter().any(|entry| entry.known.is_some()),
-        has_required: entries.iter().any(|entry| entry.required.is_some()),
+        known_count: entries.iter().filter(|entry| entry.known.is_some()).count(),
+        gap_count: entries
+            .iter()
+            .filter(|entry| {
+                entry.required.is_some_and(|target| {
+                    entry.assessment(&target) != crate::analysis::Assessment::Satisfied
+                })
+            })
+            .count(),
         profile,
         matches,
         suggestions: suggestions(&entries, filter.target),
@@ -276,6 +283,9 @@ struct Panel {
     message: String,
     advice: Option<Guidance>,
     retry: bool,
+    completed: bool,
+    recovery: bool,
+    standalone: bool,
 }
 impl Panel {
     fn new(profile: &Profile, entries: &[Entry], path: &Plan<'_>) -> Self {
@@ -284,9 +294,10 @@ impl Panel {
             .iter()
             .find(|s| s.ready)
             .map(|s| format!("{} · {}", s.entry.name, s.target));
+        let completed = !path.steps.is_empty() && milestone.is_none();
         let message = if path.steps.is_empty() {
             "Confirm a requirement to get coaching."
-        } else if milestone.is_none() {
+        } else if completed {
             "All current milestones are cleared."
         } else {
             ""
@@ -298,9 +309,13 @@ impl Panel {
             message: message.into(),
             advice: None,
             retry: false,
+            completed,
+            recovery: false,
+            standalone: false,
         }
     }
-    fn response(self, fragment: bool) -> Result<Response, Error> {
+    fn response(mut self, fragment: bool) -> Result<Response, Error> {
+        self.standalone = !fragment;
         Ok((
             [(axum::http::header::CACHE_CONTROL, "no-store")],
             if fragment {
@@ -314,6 +329,8 @@ impl Panel {
 
     fn stale(mut self) -> Self {
         self.milestone = None;
+        self.completed = false;
+        self.recovery = true;
         self.message =
             "Your learning context changed. Reopen the workspace for the current milestone.".into();
         self

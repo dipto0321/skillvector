@@ -81,3 +81,38 @@ test("coach restores focus to the new action or recovery link only for the activ
     assert.equal(active, wasFocused ? id : "outside");
   }
 });
+
+test("control borders meet 3:1 contrast against the white surface", () => {
+  const css = readFileSync(new URL("../assets/skillvector.css", import.meta.url), "utf8");
+  const control = css.match(/--control:\s*(#[0-9a-f]{6})/i)[1];
+  const luminance = hex => {
+    const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+      .map(value => value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  };
+  const ratio = 1.05 / (luminance(control) + 0.05);
+  assert.ok(ratio >= 3, `${control} contrast was ${ratio.toFixed(2)}:1`);
+});
+
+test("workspace edits restore the surviving control or its section without taking focus back", () => {
+  const layout = readFileSync(new URL("../templates/layout.html", import.meta.url), "utf8");
+  const listeners = new Map();
+  const body = { addEventListener: (name, handler) => listeners.set(name, handler) };
+  const section = { id: "requirements", focus: () => { document.activeElement = section; } };
+  const update = { id: "requirement-75-update", closest: () => section,
+    focus: () => { document.activeElement = update; } };
+  const elements = new Map([[section.id, section]]);
+  const document = { body, activeElement: update, getElementById: id => elements.get(id) };
+  runInNewContext(layout.match(/<script>([\s\S]*?)<\/script>/)[1], { document });
+  for (const [survives, moved] of [[true, false], [false, false], [true, true]]) {
+    document.activeElement = update;
+    const event = { detail: { target: {id: "main-content", contains: () => true}, xhr: {}, shouldSwap: true } };
+    listeners.get("htmx:beforeSwap")(event);
+    if (survives) elements.set(update.id, update);
+    else elements.delete(update.id);
+    const outside = {};
+    document.activeElement = moved ? outside : body;
+    listeners.get("htmx:afterSettle")(event);
+    assert.equal(document.activeElement, moved ? outside : survives ? update : section);
+  }
+});
