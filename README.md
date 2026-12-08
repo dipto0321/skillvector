@@ -15,14 +15,18 @@
 
   <p>
     <a href="#overview">Overview</a> ·
-    <a href="#product-screenshots">Screenshots</a> ·
     <a href="#core-capabilities">Capabilities</a> ·
-    <a href="#how-it-works">How it works</a> ·
+    <a href="#product-showcase">Product showcase</a> ·
+    <a href="#learning-lifecycle">Learning lifecycle</a> ·
     <a href="#architecture">Architecture</a> ·
     <a href="#getting-started">Getting started</a> ·
     <a href="#testing-and-engineering-quality">Testing</a> ·
     <a href="#ai-integration-and-resilience">AI resilience</a> ·
     <a href="#agentic-engineering">Engineering log</a>
+  </p>
+
+  <p>
+    <img src="docs/screenshots/03-adaptive-workspace.png" alt="SkillVector learner workspace showing metrics, an adaptive learning path, AI Coach and skill relationship map" width="100%">
   </p>
 </div>
 
@@ -36,60 +40,82 @@ The result is a local-first learner workspace: server-rendered, deterministic wh
 
 > **Scope:** SkillVector is a hackathon demonstration project. It runs as a single local process and is not a production deployment, a multi-tenant service or an authenticated product.
 
-## Product screenshots
-
-The visual captures below are planned for the verified local build. Actual PNGs are intentionally **not committed yet**, and no mockups are presented as implementation evidence.
-
-| View | Asset | Recommended viewport | Required application state |
-|---|---|---|---|
-| Editable gap preview | `docs/screenshots/01-gap-preview.png` | 1440 × 1100 | `/preview`, editable sample analyzed with Python at Beginner, Python required at Intermediate and FastAPI required at Intermediate. |
-| Profile directory | `docs/screenshots/02-profile-directory.png` | 1440 × 1000 | `/profiles`, two or three synthetic learners, at least one goal visible. |
-| Adaptive workspace | `docs/screenshots/03-adaptive-workspace.png` | 1440 × 1200 | `/profiles/{id}`, metrics, path and gap table visible; one milestone cleared by study while recorded proficiency remains below target. |
-| AI Coach | `docs/screenshots/04-ai-coach.png` | 1440 × 1000 | Workspace coach panel with generated guidance or a clearly labeled local fallback. Show the optional focus field and no credentials. |
-| Mobile workspace | `docs/screenshots/05-mobile-workspace.png` | 390 × 844 CSS px, export at 2× (780 × 1688) | Workspace at a mobile width with the path and next action readable without horizontal scrolling. |
-
-Exact capture steps, synthetic data setup and privacy rules are in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
-
 ## Core capabilities
 
-| Capability | What SkillVector does |
+The five mandatory hackathon capabilities are:
+
+| Hackathon capability | SkillVector implementation |
 |---|---|
-| Persistent learner profiles | Stores display name, experience, summary, goal title and goal type in SQLite. Profiles can be reopened after a restart and edited in place. |
-| Graph-based discovery and gap analysis | Loads the supplied `skills.json` taxonomy, suggests broader related skills through parent relationships and compares recorded proficiency with confirmed requirements. |
-| Adaptive learning paths | Orders confirmed requirements with explicit prerequisites, then catalog order. A changed requirement re-plans the path while preserving completed study credit. |
-| Progress tracking and retained study credit | Separates “I practised this” from “I can demonstrate this level.” Study completion can clear a path milestone; only a proficiency update closes a proficiency gap. |
-| Personalized AI learning guidance | Produces a study strategy, rationale, objectives, exercises and completion criteria for the current actionable milestone, with a deterministic local fallback. |
+| Skill profile | Persistent learner workspaces with experience, goal, current skills, target skills and proficiency levels. |
+| Gap analysis | Official taxonomy plus custom skills, related-skill discovery, proficiency comparison and a detailed gap table. |
+| Learning path | Explicit prerequisites, adaptive ordering, blocked/ready states and replanning when requirements change. |
+| Progress check | Retained study credit, contextual proficiency assessment, next-milestone guidance and clear separation from recorded proficiency. |
+| Agent feature | Personalized AI Coach with optional focus, validation, stale-context protection, one in-flight request and local fallback. |
 
-### Additional functionality
+### Supporting product capabilities
 
-- **Editable quick preview:** Add or remove current and target rows without recalculating, then analyze on demand. The draft is transient and never written to learner storage.
-- **Skill relationship map:** A server-rendered map shows confirmed target skills, proficiency status, study state, explicit prerequisites and taxonomy relationships.
-- **Safe workspace deletion:** A GET page explains the impact; deletion happens only through a confirmed POST with a freshness stamp and cascading cleanup of owned records.
-- **Optional coach focus:** A learner can add a bounded, single-line topic preference to a coaching request. It is advisory input, not a persistent profile field.
-- **Graceful AI fallback:** Missing configuration, provider errors and invalid output produce clearly labeled local guidance for the current milestone instead of breaking the workspace.
+These are product enhancements, not additional scored hackathon extensions:
 
-## How it works
+- **Dynamic Skill Map:** A data-derived relationship view with proficiency and study states.
+- **Explicit proficiency assessment:** Offered after study completion; never applied automatically.
+- **Editable Quick Gap Preview:** Explicit add/remove controls, immediate draft editing and on-demand analysis.
+- **Safe workspace deletion:** Confirmed POST, transactional freshness check and cascading cleanup.
+- **Optional coach focus:** A bounded topic preference for one coaching request.
+- **Graceful local guidance:** Deterministic fallback when AI is unavailable or invalid.
 
-1. Create a learner profile and define a goal as a project, role or stack.
-2. Record current skills and levels, or start with an empty profile.
-3. Confirm requirements directly from the skill catalog or explore related skills suggested by the taxonomy graph.
-4. Review the proficiency gap table and ordered learning path.
-5. Record study completion for an actionable step or update recorded proficiency.
-6. Optionally request AI coaching for the next milestone; continue the loop as the path changes.
+## Product showcase
+
+### Quick Gap Preview
+
+<img src="docs/screenshots/01-gap-preview.png" alt="Editable SkillVector quick gap preview with current skills, target requirements and skill gap analysis" width="100%">
+
+Compare current and target levels before creating a workspace. Add and remove rows immediately, then analyze on demand.
+
+### Learner directory
+
+<img src="docs/screenshots/02-profile-directory.png" alt="SkillVector learner directory with a saved workspace and creation form" width="100%">
+
+The learner directory is the primary entry point. Open an existing workspace, review its goal, or create a new one.
+
+### Personalized AI Coach
+
+<img src="docs/screenshots/04-ai-coach.png" alt="SkillVector AI Coach showing personalized strategy, learning objectives, practice and completion criteria" width="100%">
+
+The coach turns the current milestone into a practical study strategy. Guidance is advisory; learners remain in control of proficiency and progress.
+
+### Mobile experience
+
+<img src="docs/screenshots/05-mobile-workspace.png" alt="SkillVector learner workspace at mobile width with metrics, learning path and proficiency assessment" width="390">
+
+The workspace remains readable at mobile width with a stacked path, assessment controls and skill map.
+
+## Learning lifecycle
+
+1. Create a learner workspace.
+2. Define a learning goal as a project, role or stack.
+3. Record existing skills and proficiency.
+4. Configure target skills and discover related skills through the taxonomy.
+5. Explore proficiency gaps and skill relationships.
+6. Follow the adaptive learning path.
+7. Request personalized AI guidance for the next milestone when useful.
+8. Complete study milestones.
+9. Assess proficiency when ready.
+10. Continue with the updated path as prerequisites, gaps and recommendations change.
 
 ```mermaid
 flowchart LR
-    A["Create learner profile"] --> B["Define goal"]
-    B --> C["Record known skills"]
-    C --> D["Confirm requirements or discover related skills"]
-    D --> E["Analyze proficiency gaps"]
-    E --> F["Order milestones by explicit prerequisites"]
-    F --> G["Record study completion or update proficiency"]
-    G --> H{"Workspace context changed?"}
-    H -->|Yes| F
-    H -->|No| I["Show next actionable milestone"]
-    I --> J["Optional AI coaching"]
-    J --> G
+    A["Create workspace"] --> B["Define goal"]
+    B --> C["Record current skills"]
+    C --> D["Set targets and discover related skills"]
+    D --> E["Review gaps and skill map"]
+    E --> F["Follow adaptive path"]
+    F --> G["Optional AI guidance"]
+    G --> H["Complete study milestone"]
+    H --> I["Assess proficiency"]
+    I --> J{"Target met?"}
+    J -->|Not yet| F
+    J -->|Yes| K["Close gap and unlock next"]
+    K --> F
 ```
 
 ### Recorded proficiency is not study completion
@@ -100,6 +126,18 @@ flowchart LR
 | Study completion | Practice credit for a specific skill and target level. | Can clear a learning-path milestone and unlock dependent steps. It does **not** create a proficiency record. |
 
 This distinction is deliberate. Watching a lesson or completing an exercise is evidence of practice, not proof of ability. The gap table continues to show the recorded proficiency separately.
+
+## Graph-based analysis
+
+The Skill Map visualizes the existing deterministic analysis rather than introducing a second graph engine.
+
+- **Nodes** come from the learner’s actual confirmed target skills, not a hardcoded example.
+- **Solid arrows** are explicit learning prerequisites from the authored planner rules.
+- **Dashed arrows** are taxonomy parent relationships. A broader taxonomy category is not automatically a prerequisite.
+- **Proficiency and study are independent**: a node can show Not assessed, Below target or Target met alongside Complete, Ready, Blocked and Study completed.
+- The map refreshes with the existing full workspace swap after requirements, study completion or proficiency assessment.
+- The visual layout shows up to eight requirement nodes. Larger sets remain fully available in the detailed gap table and the accessible text alternative.
+- Mobile uses a stacked, content-driven layout rather than a compressed canvas.
 
 ### Taxonomy relationships are not guaranteed prerequisites
 
@@ -269,7 +307,7 @@ AI is advisory by design. It does not control learner proficiency, study credit,
 
 SkillVector was built incrementally with AI coding agents, explicit human steering and independent engineering review. The decision record is in [`.worklog/README.md`](.worklog/README.md), and the repository’s agent conventions are in [`AGENTS.md`](AGENTS.md).
 
-The worklog preserves 15 engineering decisions, alternatives, trade-offs, human corrections, commit references and verification history. Work moved through short-lived feature branches and non-fast-forward merges; commits were not squashed, rebased or force-pushed, so the incremental history remains inspectable.
+The worklog preserves 18 engineering decisions, alternatives, trade-offs, human corrections, commit references and verification history. Work moved through short-lived feature branches and non-fast-forward merges; commits were not squashed, rebased or force-pushed, so the incremental history remains inspectable.
 
 Agent and model attribution follows the worklog:
 
@@ -311,6 +349,5 @@ The main engineering outcomes were a typed modular monolith, compile-checked ser
 - Local demonstration project; not production-ready or deployed as a hosted service.
 - No authentication, multi-tenancy, horizontal scaling or external database support.
 - No license file is included; usage terms are not declared in this repository.
-- Screenshot assets are pending capture; see [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
 - Manual browser testing was broadly successful, but not every individual acceptance criterion was explicitly verified.
 - Screen-reader speech, cross-browser behavior and live AI output quality have not been systematically verified.
