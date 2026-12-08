@@ -6,7 +6,7 @@
 |---|---|
 | Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
-| Coding agent(s) and model(s) | Codex CLI: GPT-6.2 Astra and GPT-6-Luna — primary implementation. OpenCode: various free-tier models — independent engineering reviews. OpenCode: DeepSeek V4.1 Flash — Increment 5 finishing, polishing, bug fixes, Increment 6 implementation, and final verification. ChatGPT (GPT-6.2): architecture planning, engineering guidance, design review, and browser-based QA. |
+| Coding agent(s) and model(s) | Codex CLI: GPT-6.2 Astra, GPT-6-Luna, and GPT-5.5; `codex-auto-review` run label (base model unverified) — primary implementation. OpenCode: `opencode/mimo-v2.6-flash-free` and other free-tier reviews whose exact IDs are unavailable — independent reviews. OpenCode: DeepSeek V4.1 Flash (`deepseek/deepseek-flash`) — Increment 5 finishing, Increment 6, final UX and verification. ChatGPT (GPT-6.2): human-confirmed architecture, design, guidance and QA. |
 | Runtime LLM | Groq-hosted `openai/gpt-oss-120b`, separate from development agents. |
 | Extensions built, if any | Editable quick preview, skill relationship map, safe workspace deletion, optional coach focus |
 

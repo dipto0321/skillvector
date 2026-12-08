@@ -1,0 +1,14 @@
+{
+  "authorization headers": 25,
+  "credential-like assignments": 10,
+  "email addresses": 107,
+  "environment secret assignments": 27,
+  "private filesystem paths": 2615,
+  "temporary filesystem paths": 1293,
+  "unrelated repository paths": 21,
+  "workspace/project identifiers": 31,
+  "embedded image/attachment payloads": 42,
+  "unrelated project references": 6,
+  "credential-bearing URLs": 1,
+  "private/temporary path keys": 180
+}

@@ -309,14 +309,16 @@ SkillVector was built incrementally with AI coding agents, explicit human steeri
 
 The worklog preserves 18 engineering decisions, alternatives, trade-offs, human corrections, commit references and verification history. Work moved through short-lived feature branches and non-fast-forward merges; commits were not squashed, rebased or force-pushed, so the incremental history remains inspectable.
 
-Agent and model attribution follows the worklog:
+Sanitized evidence is available in [`agent/MANIFEST.md`](agent/MANIFEST.md) and [`agent/sessions/`](agent/sessions/). Raw logs, embedded images or attachments, private paths, credentials and unrelated project data are not included.
 
-- **Codex CLI — GPT-6.2 Astra and GPT-6-Luna:** primary implementation across the increment work.
-- **OpenCode — various free-tier models:** independent engineering reviews.
-- **OpenCode — DeepSeek V4.1 Flash:** Increment 5 finishing, polishing and bug fixes; Increment 6 implementation; final verification.
-- **ChatGPT (GPT-6.2):** architecture planning, engineering guidance, design review and browser-based QA.
+Agent and model attribution follows native session metadata and the worklog:
 
-The application runtime model is separate: Groq-hosted `openai/gpt-oss-120b` at request time. Raw agent session logs are not included in this repository.
+- **Codex CLI — GPT-6.2 Astra, GPT-6-Luna and GPT-5.5:** primary implementation. The short `codex-auto-review` run is a review label; its underlying base model is unverified.
+- **OpenCode — `opencode/mimo-v2.6-flash-free`:** independent engineering review. Exact identifiers for the other free-tier review models are unavailable.
+- **OpenCode — DeepSeek V4.1 Flash (`deepseek/deepseek-flash`):** Increment 5 finishing, polishing and bug fixes; Increment 6 implementation; final UX and release verification.
+- **ChatGPT (GPT-6.2):** human-confirmed architecture planning, engineering guidance, design review and browser-based QA.
+
+The application runtime model is separate: Groq-hosted `openai/gpt-oss-120b` at request time. Separate OpenCode review sessions for Increments 2–4 were not retained, and ChatGPT/ChatGPT Work local transcripts are unavailable. The manifest records these gaps rather than inventing mappings.
 
 ## Proxify Hackathon: Go Beyond Your Stack
 

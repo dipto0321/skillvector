@@ -1,0 +1,89 @@
+[
+  {
+    "file": "codex-2026-12-07T01-32-36.jsonl",
+    "agent": "Codex CLI",
+    "format": "Codex rollout JSONL",
+    "models": [
+      "gpt-5.5",
+      "gpt-6-luna",
+      "gpt-6.2-astra"
+    ],
+    "date_utc": "2026-12-06T19:32:59.345Z",
+    "end_utc": "2026-12-07T12:29:41.438Z",
+    "events": 1492,
+    "activity": "SkillVector implementation/review window"
+  },
+  {
+    "file": "codex-2026-12-07T18-30-35.jsonl",
+    "agent": "Codex CLI",
+    "format": "Codex rollout JSONL",
+    "models": [
+      "gpt-6-luna",
+      "gpt-6.2-astra"
+    ],
+    "date_utc": "2026-12-07T12:31:09.162Z",
+    "end_utc": "2026-12-07T16:53:03.006Z",
+    "events": 495,
+    "activity": "SkillVector implementation/review window"
+  },
+  {
+    "file": "codex-2026-12-07T22-49-59.jsonl",
+    "agent": "Codex CLI",
+    "format": "Codex rollout JSONL",
+    "models": [
+      "codex-auto-review"
+    ],
+    "date_utc": "2026-12-07T16:49:59.582Z",
+    "end_utc": "2026-12-07T16:50:51.159Z",
+    "events": 64,
+    "activity": "SkillVector implementation/review window"
+  },
+  {
+    "file": "codex-2026-12-07T23-05-30.jsonl",
+    "agent": "Codex CLI",
+    "format": "Codex rollout JSONL",
+    "models": [
+      "gpt-6.2-astra"
+    ],
+    "date_utc": "2026-12-07T17:07:21.095Z",
+    "end_utc": "2026-12-07T18:05:38.805Z",
+    "events": 588,
+    "activity": "SkillVector implementation/review window"
+  },
+  {
+    "file": "codex-2026-12-08T16-04-28.jsonl",
+    "agent": "Codex CLI",
+    "format": "Codex rollout JSONL",
+    "models": [
+      "gpt-6.2-astra"
+    ],
+    "date_utc": "2026-12-08T10:05:58.664Z",
+    "end_utc": "2026-12-08T11:13:48.607Z",
+    "events": 570,
+    "activity": "SkillVector implementation/review window"
+  },
+  {
+    "file": "opencode-2026-12-08-release-and-remediation.json",
+    "agent": "OpenCode 2.4.6",
+    "format": "OpenCode session export JSON",
+    "models": [
+      "deepseek/deepseek-flash"
+    ],
+    "date_utc": "2026-12-08T11:16:55.302000+00:00",
+    "end_utc": "",
+    "events": 517,
+    "activity": "Increment 5 release review"
+  },
+  {
+    "file": "opencode-2026-12-06-increment-1-review.json",
+    "agent": "OpenCode 2.4.6",
+    "format": "OpenCode session export JSON",
+    "models": [
+      "opencode/mimo-v2.6-flash-free"
+    ],
+    "date_utc": "2026-12-06T21:09:42.150000+00:00",
+    "end_utc": "",
+    "events": 129,
+    "activity": "Increment 1 Rust implementation review"
+  }
+]
