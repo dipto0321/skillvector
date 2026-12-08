@@ -327,3 +327,52 @@ async fn coach_actions_match_embedded_completed_and_standalone_states() {
     assert!(completed.contains("id=\"coach-return\""));
     assert!(!completed.contains("id=\"coach-recover\""));
 }
+
+async fn post_coach_focus(app: Router, id: i64, stamp: &str, focus: &str) -> (StatusCode, String) {
+    let res = app
+        .oneshot(
+            Request::post(format!("/profiles/{id}/coach"))
+                .header("content-type", "application/x-www-form-urlencoded")
+                .header("HX-Request", "true")
+                .body(Body::from(format!("stamp={stamp}&focus={focus}")))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let status = res.status();
+    let body =
+        String::from_utf8(to_bytes(res.into_body(), 200_000).await.unwrap().to_vec()).unwrap();
+    (status, body)
+}
+
+#[tokio::test]
+async fn coach_focus_is_validated_forwarded_and_read_only() {
+    let (_dir, pool, id) = fixture().await;
+    storage::edit_skill(&pool, id, 75, "required", Level::Intermediate)
+        .await
+        .unwrap();
+    let provider = Recording::default();
+    let app = routes_with_provider(pool.clone(), provider.clone());
+    let stamp = snapshot(&pool, id).await;
+
+    let (status, html) = post_coach_focus(app.clone(), id, &stamp, "SQL+joins").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(html.contains("id=\"coach-focus\"") && html.contains("value=\"SQL joins\""));
+    assert_eq!(snapshot(&pool, id).await, stamp);
+    assert_eq!(provider.inputs.lock().await[0]["focus"], "SQL joins");
+
+    post_coach(app.clone(), id, stamp.clone()).await;
+    assert!(provider.inputs.lock().await[1].get("focus").is_none());
+    assert_eq!(snapshot(&pool, id).await, stamp);
+
+    for focus in ["bad%0Aline", &"x".repeat(401)] {
+        let (status, message) = post_coach_focus(app.clone(), id, &stamp, focus).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            message,
+            "Enter a single-line focus of up to 400 characters."
+        );
+    }
+    assert_eq!(provider.inputs.lock().await.len(), 2);
+    assert_eq!(snapshot(&pool, id).await, stamp);
+}

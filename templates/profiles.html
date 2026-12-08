@@ -4,6 +4,7 @@
 {% block content %}
 <header class="intro"><p class="eyebrow">Give your skills direction.</p><h1>Learner profiles</h1>
 <p>Open a workspace to review skills, set a goal and follow an adaptive learning path with personalized AI coaching.</p></header>
+{% if deleted %}<p class="notice" role="status">Workspace deleted.</p>{% endif %}
 <div class="directory">
 <section aria-labelledby="directory-heading">
   <div class="section-title"><h2 id="directory-heading">Your workspaces</h2><span class="count">{{ profiles.len() }}</span></div>

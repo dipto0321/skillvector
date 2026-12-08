@@ -73,7 +73,9 @@ pub(crate) async fn profiles(pool: &SqlitePool) -> sqlx::Result<Vec<Profile>> {
 pub(crate) async fn save(pool: &SqlitePool, id: Option<i64>, data: &Details) -> sqlx::Result<i64> {
     let query = match id {
         None => {
-            "INSERT INTO profiles(name,years,summary,goal_title,goal_type) VALUES(?,?,?,?,?) RETURNING id"
+            "INSERT INTO profiles(id,name,years,summary,goal_title,goal_type)
+             SELECT max(coalesce((SELECT max(id) FROM profiles), 0), retired_through) + 1,
+                    ?,?,?,?,? FROM profile_id_floor WHERE singleton=1 RETURNING id"
         }
         Some(_) => {
             "UPDATE profiles SET name=?,years=?,summary=?,goal_title=?,goal_type=? WHERE id=? RETURNING id"
@@ -102,6 +104,40 @@ pub(crate) async fn workspace(
     let entries = entries(&mut tx, id).await?;
     tx.commit().await?;
     Ok((profile, entries))
+}
+
+pub(crate) enum DeleteError {
+    Database(sqlx::Error),
+    Stale,
+}
+impl From<sqlx::Error> for DeleteError {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+pub(crate) async fn delete_workspace(
+    pool: &SqlitePool,
+    id: i64,
+    expected_stamp: &str,
+    stamp: fn(&Profile, &[crate::analysis::Entry]) -> String,
+) -> Result<(), DeleteError> {
+    // Hold the write lock while checking freshness and deleting so an edit
+    // cannot slip between the two steps.
+    let mut tx = pool.begin_with("BEGIN IMMEDIATE").await?;
+    let profile = sqlx::query_as("SELECT * FROM profiles WHERE id=?")
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+    let rows = entries(&mut tx, id).await?;
+    if stamp(&profile, &rows) != expected_stamp {
+        return Err(DeleteError::Stale);
+    }
+    sqlx::query("DELETE FROM profiles WHERE id=?")
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(())
 }
 
 async fn entries(

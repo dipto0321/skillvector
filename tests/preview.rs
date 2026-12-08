@@ -16,7 +16,7 @@ async fn submit_with_type(body: &str, content_type: Option<&str>) -> (StatusCode
     let request = request.body(Body::from(body.to_owned())).unwrap();
     let response = skillpath::router().unwrap().oneshot(request).await.unwrap();
     let status = response.status();
-    let bytes = to_bytes(response.into_body(), 8192).await.unwrap();
+    let bytes = to_bytes(response.into_body(), 256_000).await.unwrap();
     (status, String::from_utf8(bytes.to_vec()).unwrap())
 }
 
@@ -31,9 +31,10 @@ async fn home_connects_the_goal_form_to_the_fragment() {
             .unwrap()
             .starts_with("text/html")
     );
-    let bytes = to_bytes(response.into_body(), 8192).await.unwrap();
+    let bytes = to_bytes(response.into_body(), 256_000).await.unwrap();
     let page = std::str::from_utf8(&bytes).unwrap();
     for expected in [
+        "Quick gap preview",
         "Build a FastAPI service",
         "htmx.min.js",
         "hx-post=\"/gaps/preview\"",
@@ -41,12 +42,69 @@ async fn home_connects_the_goal_form_to_the_fragment() {
         "id=\"preview\"",
         "id=\"preview-form\"",
         "id=\"preview-error\" role=\"alert\"",
+        "name=\"editable\" value=\"1\"",
+        "name=\"k\"",
+        "name=\"r\"",
+        "id=\"recalculate-preview\"",
         "adaptive learning path",
         "personalized AI coaching",
         "value=\"75\"",
         "value=\"430\"",
     ] {
         assert!(page.contains(expected), "missing {expected}");
+    }
+}
+
+#[tokio::test]
+async fn editable_preview_compares_levels_and_preserves_draft_natively() {
+    let body = "editable=1&k=75&kl=Beginner&r=75&rl=Intermediate&r=430&rl=Beginner&k=&kl=Beginner&r=&rl=Beginner";
+    let (status, fragment) = submit(body).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(!fragment.contains("<!doctype html>"));
+    for expected in [
+        "id=\"recalculate-preview\"",
+        "<tr><th scope=\"row\">Python</th><td>Beginner</td><td>Intermediate</td><td><span class=\"badge Insufficient\">Insufficient</span></td></tr>",
+        "<tr><th scope=\"row\">FastAPI</th><td>Unrecorded</td><td>Beginner</td><td><span class=\"badge Missing\">Missing</span></td></tr>",
+    ] {
+        assert!(fragment.contains(expected), "missing {expected}");
+    }
+
+    let request = Request::post("/gaps/preview")
+        .header("content-type", "application/x-www-form-urlencoded")
+        .body(Body::from(body))
+        .unwrap();
+    let response = skillpath::router().unwrap().oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = to_bytes(response.into_body(), 256_000).await.unwrap();
+    let page = std::str::from_utf8(&bytes).unwrap();
+    for expected in [
+        "<!doctype html>",
+        "Build a FastAPI service",
+        "name=\"editable\" value=\"1\"",
+        "<option value=\"75\" selected>Python</option>",
+        "<option selected>Intermediate</option>",
+        "<option value=\"430\" selected>FastAPI</option>",
+    ] {
+        assert!(page.contains(expected), "missing {expected}");
+    }
+}
+
+#[tokio::test]
+async fn editable_preview_rejects_duplicates_unknown_skills_and_bad_levels() {
+    for body in [
+        "editable=1&k=999&kl=Beginner",
+        "editable=1&k=75&kl=Beginner&k=75&kl=Advanced",
+        "editable=1&k=75&kl=Guru",
+        "editable=1&k=75",
+        "editable=1&k=75&kl=Beginner&kl=Advanced",
+        "editable=1&known=75",
+    ] {
+        let (status, message) = submit(body).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        assert_eq!(
+            message, "Choose valid skills and levels. Use each skill once per list.",
+            "{body}"
+        );
     }
 }
 
@@ -88,7 +146,7 @@ async fn invalid_submissions_receive_client_errors() {
         assert_eq!(message, "Select skills from the displayed goal.");
     }
     assert_eq!(
-        submit(&"x".repeat(4097)).await.0,
+        submit(&"x".repeat(16385)).await.0,
         StatusCode::PAYLOAD_TOO_LARGE
     );
 }

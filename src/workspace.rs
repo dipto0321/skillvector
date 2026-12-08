@@ -34,6 +34,10 @@ fn routes_with_provider<P: Provider>(pool: SqlitePool, provider: P) -> Router {
         .route("/profiles/{id}/skills", post(edit))
         .route("/profiles/{id}/custom", post(custom))
         .route("/profiles/{id}/complete", post(complete))
+        .route(
+            "/profiles/{id}/delete",
+            get(confirm_delete).post(delete_workspace),
+        )
         .with_state(pool)
         .merge(coach)
         .layer(DefaultBodyLimit::max(8192))
@@ -81,11 +85,21 @@ fn page(template: impl Template) -> Result<Html<String>, Error> {
 #[derive(Template)]
 #[template(path = "profiles.html")]
 struct Index {
+    deleted: bool,
     profiles: Vec<Profile>,
     profile: Profile,
 }
-async fn index(State(pool): State<SqlitePool>) -> Result<Html<String>, Error> {
+#[derive(Default, Deserialize)]
+struct DirectoryQuery {
+    #[serde(default)]
+    deleted: bool,
+}
+async fn index(
+    State(pool): State<SqlitePool>,
+    Query(query): Query<DirectoryQuery>,
+) -> Result<Html<String>, Error> {
     page(Index {
+        deleted: query.deleted,
         profiles: storage::profiles(&pool).await?,
         profile: Profile {
             id: 0,
@@ -276,6 +290,50 @@ async fn complete(
     Ok(saved(id))
 }
 
+#[derive(Template)]
+#[template(path = "delete_workspace.html")]
+struct DeletePage {
+    profile: Profile,
+    stamp: String,
+}
+
+async fn confirm_delete(
+    State(pool): State<SqlitePool>,
+    Path(id): Path<i64>,
+) -> Result<Html<String>, Error> {
+    let (profile, entries) = storage::workspace(&pool, id).await?;
+    let stamp = coach::stamp(&profile, &entries);
+    page(DeletePage { profile, stamp })
+}
+
+#[derive(Deserialize)]
+struct DeleteConfirmation {
+    confirmation: String,
+    stamp: String,
+}
+async fn delete_workspace(
+    State(pool): State<SqlitePool>,
+    Path(id): Path<i64>,
+    Form(form): Form<DeleteConfirmation>,
+) -> Result<Redirect, Error> {
+    if form.confirmation != "delete" {
+        return Err(Error(
+            StatusCode::CONFLICT,
+            "Review the current workspace before confirming deletion.",
+        ));
+    }
+    storage::delete_workspace(&pool, id, &form.stamp, coach::stamp)
+        .await
+        .map_err(|error| match error {
+            storage::DeleteError::Database(error) => Error::from(error),
+            storage::DeleteError::Stale => Error(
+                StatusCode::CONFLICT,
+                "Review the current workspace before confirming deletion.",
+            ),
+        })?;
+    Ok(Redirect::to("/profiles?deleted=true"))
+}
+
 struct Panel {
     id: i64,
     stamp: String,
@@ -286,6 +344,7 @@ struct Panel {
     completed: bool,
     recovery: bool,
     standalone: bool,
+    focus: String,
 }
 impl Panel {
     fn new(profile: &Profile, entries: &[Entry], path: &Plan<'_>) -> Self {
@@ -312,6 +371,7 @@ impl Panel {
             completed,
             recovery: false,
             standalone: false,
+            focus: String::new(),
         }
     }
     fn response(mut self, fragment: bool) -> Result<Response, Error> {
@@ -328,6 +388,7 @@ impl Panel {
     }
 
     fn stale(mut self) -> Self {
+        self.recovery = true;
         self.milestone = None;
         self.completed = false;
         self.recovery = true;
@@ -348,6 +409,8 @@ struct CoachContent {
 }
 #[derive(Deserialize)]
 struct Generate {
+    #[serde(default)]
+    focus: String,
     stamp: String,
 }
 
@@ -367,9 +430,18 @@ async fn generate<P: Provider>(
     if form.stamp != coach.stamp {
         return coach.stale().response(fragment);
     }
-    let Some(ctx) = Context::current(&profile, &entries, &path) else {
+    let Some(mut ctx) = Context::current(&profile, &entries, &path) else {
         return coach.response(fragment);
     };
+    let focus = form.focus.trim();
+    if focus.chars().count() > 400 || focus.chars().any(char::is_control) {
+        return Err(Error(
+            StatusCode::BAD_REQUEST,
+            "Enter a single-line focus of up to 400 characters.",
+        ));
+    }
+    coach.focus = focus.to_owned();
+    ctx.focus = coach.focus.clone();
     let Ok(_permit) = slots.try_acquire() else {
         coach.message =
             "A coaching request is already running. Wait for it to finish before retrying.".into();
@@ -396,6 +468,9 @@ async fn generate<P: Provider>(
         Err(error) => {
             coach.message = format!("Local guidance (not AI-generated). {error}");
             coach.retry = true;
+            if !coach.focus.is_empty() {
+                coach.message.push_str(" This local plan covers the milestone generally and cannot tailor the exercises to your requested focus.");
+            }
             ctx.fallback(path.next.unwrap_or("this skill"))
         }
     });

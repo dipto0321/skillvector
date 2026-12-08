@@ -11,7 +11,10 @@
 <form id="coach-form" method="post" action="/profiles/{{ coach.id }}/coach" hx-post="/profiles/{{ coach.id }}/coach" hx-target="#coach-content" hx-swap="outerHTML" hx-sync="this:drop">
 <input type="hidden" name="stamp" value="{{ coach.stamp }}">
 <p>Get a study strategy, exercises and completion criteria based on your skills and progress. Guidance uses Groq when available.</p>
-<button id="generate-coach">{% if coach.retry %}Retry AI guidance{% else %}Generate AI guidance{% endif %}</button>
+<label for="coach-focus">What would you like to focus on? <small>Optional</small></label>
+<input id="coach-focus" name="focus" maxlength="400" value="{{ coach.focus }}" aria-describedby="focus-help">
+<small id="focus-help">Your focus is sent to Groq with this request. Leave it blank for general milestone guidance.</small>
+<br><button id="generate-coach">{% if coach.retry %}Retry AI guidance{% else %}Generate AI guidance{% endif %}</button>
 </form>{% endif %}
 {% if coach.recovery %}<a class="coach-action" id="coach-recover" href="/profiles/{{ coach.id }}">Reopen current workspace</a>
 {% else if coach.standalone %}<a class="coach-action" id="coach-return" href="/profiles/{{ coach.id }}">Back to this workspace</a>

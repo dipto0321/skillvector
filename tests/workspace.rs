@@ -438,3 +438,232 @@ async fn requirement_controls_keep_focus_ids_and_skill_names_across_updates() {
         }
     }
 }
+
+#[tokio::test]
+async fn workspace_deletion_is_confirmed_post_only_and_cascades_to_owned_records() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = skillpath::storage::open(&dir.path().join("delete.db"))
+        .await
+        .unwrap();
+    let app = skillpath::workspace_routes(pool.clone());
+    for profile in [
+        "name=Alpha&years=3&summary=&goal_title=First&goal_type=project",
+        "name=Beta&years=4&summary=&goal_title=Second&goal_type=project",
+    ] {
+        assert_eq!(request(&app, "/profiles", Some(profile)).await.0, 303);
+    }
+    for id in [1, 2] {
+        assert_eq!(
+            request(
+                &app,
+                &format!("/profiles/{id}/skills"),
+                Some("skill=75&action=required&level=Intermediate"),
+            )
+            .await
+            .0,
+            303
+        );
+    }
+    assert_eq!(
+        request(
+            &app,
+            "/profiles/1/skills",
+            Some("skill=75&action=known&level=Beginner"),
+        )
+        .await
+        .0,
+        303
+    );
+    assert_eq!(
+        request(
+            &app,
+            "/profiles/1/complete",
+            Some("skill=75&level=Intermediate"),
+        )
+        .await
+        .0,
+        303
+    );
+
+    let (status, page, _, _) = request(&app, "/profiles/1/delete", None).await;
+    assert_eq!(status, 200);
+    for expected in [
+        "Delete Alpha’s workspace?",
+        "method=\"post\" action=\"/profiles/1/delete\"",
+        "name=\"confirmation\" value=\"delete\"",
+        "href=\"/profiles/1#profile-details\"",
+    ] {
+        assert!(page.contains(expected), "missing {expected}");
+    }
+    assert_eq!(request(&app, "/profiles/1", None).await.0, 200);
+    let stamp = page
+        .split("name=\"stamp\" value=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+
+    for form in [
+        format!("confirmation=nope&stamp={stamp}"),
+        "confirmation=delete&stamp=obsolete".into(),
+    ] {
+        let (status, _, _, message) = request(&app, "/profiles/1/delete", Some(&form)).await;
+        assert_eq!(status, 409);
+        assert_eq!(
+            message.as_deref(),
+            Some("Review the current workspace before confirming deletion.")
+        );
+    }
+    assert_eq!(request(&app, "/profiles/1", None).await.0, 200);
+
+    assert_eq!(
+        request(
+            &app,
+            "/profiles/1",
+            Some("name=Alpha&years=3&summary=Edited&goal_title=Changed&goal_type=project"),
+        )
+        .await
+        .0,
+        303
+    );
+    let (status, _, _, message) = request(
+        &app,
+        "/profiles/1/delete",
+        Some(&format!("confirmation=delete&stamp={stamp}")),
+    )
+    .await;
+    assert_eq!(status, 409);
+    assert_eq!(
+        message.as_deref(),
+        Some("Review the current workspace before confirming deletion.")
+    );
+    let page = request(&app, "/profiles/1/delete", None).await.1;
+    let stamp = page
+        .split("name=\"stamp\" value=\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+
+    let (status, _, location, _) = request(
+        &app,
+        "/profiles/1/delete",
+        Some(&format!("confirmation=delete&stamp={stamp}")),
+    )
+    .await;
+    assert_eq!(status, 303);
+    assert_eq!(location, "/profiles?deleted=true");
+    let directory = request(&app, "/profiles?deleted=true", None).await.1;
+    assert!(directory.contains("role=\"status\">Workspace deleted."));
+    assert!(directory.contains("Beta"));
+    assert!(!directory.contains("Alpha"));
+    assert_eq!(request(&app, "/profiles/1", None).await.0, 404);
+    assert_eq!(request(&app, "/profiles/1/delete", None).await.0, 404);
+    assert_eq!(
+        request(
+            &app,
+            "/profiles/1/delete",
+            Some(&format!("confirmation=delete&stamp={stamp}")),
+        )
+        .await
+        .0,
+        404
+    );
+
+    let owned: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM memberships WHERE profile_id=1)
+              + (SELECT count(*) FROM dismissals WHERE profile_id=1)
+              + (SELECT count(*) FROM study_completions WHERE profile_id=1)",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(owned, 0);
+    let beta: i64 = sqlx::query_scalar("SELECT count(*) FROM memberships WHERE profile_id=2")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(beta, 1);
+    let shared_skill: i64 = sqlx::query_scalar("SELECT count(*) FROM skills WHERE id=75")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(shared_skill, 1);
+
+    let (status, _, location, _) = request(
+        &app,
+        "/profiles",
+        Some("name=Gamma&years=2&summary=&goal_title=Third&goal_type=project"),
+    )
+    .await;
+    assert_eq!(status, 303);
+    assert_eq!(location, "/profiles/3?saved=true");
+}
+
+#[tokio::test]
+async fn migration_0003_upgrades_a_legacy_database_and_retires_deleted_ids() {
+    let dir = tempfile::tempdir().unwrap();
+    let legacy = dir.path().join("legacy-migrations");
+    std::fs::create_dir(&legacy).unwrap();
+    std::fs::write(
+        legacy.join("0001_workspace.sql"),
+        include_str!("../migrations/0001_workspace.sql"),
+    )
+    .unwrap();
+    std::fs::write(
+        legacy.join("0002_study_completions.sql"),
+        include_str!("../migrations/0002_study_completions.sql"),
+    )
+    .unwrap();
+    let path = dir.path().join("legacy.db");
+    let options = sqlx::sqlite::SqliteConnectOptions::new()
+        .filename(&path)
+        .create_if_missing(true)
+        .foreign_keys(true);
+    let legacy_pool = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect_with(options)
+        .await
+        .unwrap();
+    sqlx::migrate::Migrator::new(legacy.as_path())
+        .await
+        .unwrap()
+        .run(&legacy_pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO profiles(id,name,years,summary,goal_title,goal_type) VALUES(5,'Legacy',2,'','Old goal','project')")
+        .execute(&legacy_pool)
+        .await
+        .unwrap();
+    legacy_pool.close().await;
+
+    let pool = skillpath::storage::open(&path).await.unwrap();
+    let floor: i64 = sqlx::query_scalar("SELECT retired_through FROM profile_id_floor")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(floor, 0);
+    let app = skillpath::workspace_routes(pool.clone());
+    let (status, _, location, _) = request(
+        &app,
+        "/profiles",
+        Some("name=After+upgrade&years=2&summary=&goal_title=New+goal&goal_type=project"),
+    )
+    .await;
+    assert_eq!(status, 303);
+    assert_eq!(location, "/profiles/6?saved=true");
+    sqlx::query("DELETE FROM profiles WHERE id=6")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (status, _, location, _) = request(
+        &app,
+        "/profiles",
+        Some("name=After+delete&years=2&summary=&goal_title=Next+goal&goal_type=project"),
+    )
+    .await;
+    assert_eq!(status, 303);
+    assert_eq!(location, "/profiles/7?saved=true");
+}

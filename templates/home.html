@@ -2,22 +2,12 @@
 {% block title %}Quick gap preview{% endblock %}
 {% block preview_nav %}aria-current="page"{% endblock %}
 {% block content %}
-<header class="intro"><p class="eyebrow">Quick gap preview</p><h1>{{ goal.title }}</h1>
-<p>Discover your skill gaps, build an adaptive learning path, and get personalized AI coaching. Try the sample below or <a href="/profiles">create your own learner workspace</a>.</p></header>
-<div class="preview-grid"><section class="panel">
-    <form id="preview-form" method="post" action="/gaps/preview" hx-post="/gaps/preview" hx-target="#preview">
-      <fieldset>
-        <legend>Which skills do you already know?</legend>
-        {% for skill in goal.required %}
-        <label><input type="checkbox" name="known" value="{{ skill.id }}"> {{ skill.name }}</label>
-        {% endfor %}
-      </fieldset>
-      <button type="submit">Preview skill gaps</button>
-    </form>
-    <p id="preview-error" role="alert"></p>
-</section>
-<section id="preview" class="panel preview-result" aria-live="polite"><h2>Skill gaps</h2><p>Select your skills and preview the remaining gaps.</p></section>
-</div>
+<header class="intro"><p class="eyebrow">Quick gap preview</p><h1>{{ editor.goal.title }}</h1>
+<p>Discover your skill gaps, build an adaptive learning path, and get personalized AI coaching. Adjust the sample below or <a href="/profiles">create your own learner workspace</a>.</p></header>
+<form id="preview-form" method="post" action="/gaps/preview" hx-post="/gaps/preview" hx-target="#preview">
+  <p id="preview-error" role="alert"></p>
+  <div id="preview" aria-live="polite">{{ editor|safe }}</div>
+</form>
 {% endblock %}
 {% block feedback %}
   <script>
@@ -26,9 +16,12 @@
     form.addEventListener("htmx:beforeRequest", () => {
       feedback.textContent = "";
     });
+    form.addEventListener("htmx:afterSwap", () => {
+      document.getElementById("recalculate-preview")?.focus();
+    });
     form.addEventListener("htmx:responseError", (event) => {
       feedback.textContent = event.detail.xhr.status === 400
-        ? "Select skills from the displayed goal."
+        ? "Choose valid skills and levels. Use each skill once per list."
         : "Could not display the preview. Please try again.";
     });
     form.addEventListener("htmx:sendError", () => {
