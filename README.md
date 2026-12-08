@@ -1,50 +1,315 @@
-# SkillVector
+<div align="center">
+  <img src="assets/vector.svg" alt="SkillVector logo" width="96" height="96">
+  <h1>SkillVector</h1>
+  <p><strong>Give your skills direction.</strong></p>
+  <p>An AI-powered adaptive learning platform that transforms skill gaps into personalized learning journeys.</p>
 
-A local Rust learner workspace built with Axum, Askama, HTMX, Tokio, SQLx and SQLite. Run `cargo run --locked` with stable Rust and open <http://127.0.0.1:3000/profiles>. The original FastAPI gap preview is at `/`.
+  <p>
+    <img alt="Rust 2024" src="https://img.shields.io/badge/Rust-2024-000000?logo=rust&logoColor=white">
+    <img alt="Axum 0.8" src="https://img.shields.io/badge/Axum-0.8-5C2D91">
+    <img alt="Askama 0.14" src="https://img.shields.io/badge/Askama-0.14-6A5ACD">
+    <img alt="HTMX 2.0.4" src="https://img.shields.io/badge/HTMX-2.0.4-3366CC">
+    <img alt="SQLite and SQLx 0.8" src="https://img.shields.io/badge/SQLite-SQLx%200.8-003B57?logo=sqlite&logoColor=white">
+    <img alt="Groq" src="https://img.shields.io/badge/Groq-gpt--oss--120b-F55036">
+  </p>
 
-On startup SQLx applies embedded migrations and synchronizes the official taxonomy in a transaction. The default database is `skillpath.db` in the working directory. Set `SKILLPATH_DB` to use another file in an existing directory. Database files and SQLite sidecars are ignored by Git. Use synthetic profiles on this trusted local machine.
+  <p>
+    <a href="#overview">Overview</a> ·
+    <a href="#product-screenshots">Screenshots</a> ·
+    <a href="#core-capabilities">Capabilities</a> ·
+    <a href="#how-it-works">How it works</a> ·
+    <a href="#architecture">Architecture</a> ·
+    <a href="#getting-started">Getting started</a> ·
+    <a href="#testing-and-engineering-quality">Testing</a> ·
+    <a href="#ai-integration-and-resilience">AI resilience</a> ·
+    <a href="#agentic-engineering">Engineering log</a>
+  </p>
+</div>
 
-1. Create a profile with a display name, years of experience, optional summary, goal title and goal type. Reopen it from the profiles list after a restart.
-2. Search the catalog for FastAPI. Confirm it as a requirement. The discovery section suggests Python and explains the parent relationship. Accept it at Intermediate, or dismiss it. You can also explore a target before confirming anything.
-3. Save Python to your skills at Beginner. The analysis shows insufficient proficiency. Change your level to Intermediate to satisfy it. Remove a requirement to drop it from analysis. A dismissed skill can still be confirmed directly from the catalog.
-4. Create a custom skill as either a requirement or an existing skill. Its stable ID can be selected in both places. Custom names are shared across local profiles.
+## Overview
 
-Suggestions follow only the official ancestor chain. They represent related categories, and only confirmed requirements affect the assessment. The taxonomy describes relationships, not guaranteed prerequisites. Ancestors are explainable suggestions and may omit relevant skills outside that chain. Requirements appear in name order. One profile holds one editable goal. HTMX uses a pinned CDN script; native form navigation also works.
+Skill goals fail for a familiar reason: the gap is visible, but the next action is not. A learner may know the role they want, the project they want to build or the stack they want to learn, yet still face a flat list of skills, generic courses and no clear connection between current proficiency and the next useful step.
 
-The learning path orders confirmed milestones by explicit prerequisites, then catalog name and ID. The initial rule puts Python before FastAPI when both are confirmed because FastAPI applications use Python. Other skill pairs currently have no authored dependency. Completed study and self-assessed proficiency can each clear a milestone. Only updating your skill level can close a proficiency gap. A higher study target requires new credit. Removing a requirement keeps its study record for reuse.
+SkillVector turns that gap into a working learning loop. A learner creates a profile, records existing skills and confirms the requirements for a goal. The application traverses the supplied skill taxonomy, compares proficiency against each requirement, orders an adaptive learning path and keeps study credit separate from self-assessed proficiency. The learner can then record progress, update their level and request optional AI coaching for the next actionable milestone.
 
-Verify with `cargo fmt --check`, `cargo check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` and `node --test tests/*.test.mjs`. Storage and HTTP tests use temporary database files.
+The result is a local-first learner workspace: server-rendered, deterministic where correctness matters and explicit about where AI is advisory.
 
-## AI Learning Coach
+> **Scope:** SkillVector is a hackathon demonstration project. It runs as a single local process and is not a production deployment, a multi-tenant service or an authenticated product.
 
-Open a learner workspace and choose **Generate AI guidance** at the next actionable milestone. The coach explains a study strategy, why it fits, what to learn, what to build and how to check the result. Generating guidance reads the workspace. Use the separate study-completion and proficiency controls to record changes.
+## Product screenshots
 
-### Local configuration
+The visual captures below are planned for the verified local build. Actual PNGs are intentionally **not committed yet**, and no mockups are presented as implementation evidence.
 
-For a new checkout, copy `.env.example` to `.env` only if you have no local configuration yet (`cp -n .env.example .env`). Set `GROQ_API_KEY` locally. Keep the placeholder in the tracked example. Set `GROQ_MODEL` to select another chat model. An absent model setting defaults to `openai/gpt-oss-120b`. At startup dotenvy reads the working directory’s `.env` before Tokio starts. Explicit process variables take precedence, including an explicitly empty key. Restart after changing configuration. If the local configuration file cannot be loaded or parsed, startup emits a fixed warning and coaching uses local guidance.
+| View | Asset | Recommended viewport | Required application state |
+|---|---|---|---|
+| Editable gap preview | `docs/screenshots/01-gap-preview.png` | 1440 × 1100 | `/`, editable sample recalculated with Python at Beginner, Python required at Intermediate and FastAPI required at Intermediate. |
+| Profile directory | `docs/screenshots/02-profile-directory.png` | 1440 × 1000 | `/profiles`, two or three synthetic learners, at least one goal visible. |
+| Adaptive workspace | `docs/screenshots/03-adaptive-workspace.png` | 1440 × 1200 | `/profiles/{id}`, metrics, path and gap table visible; one milestone cleared by study while recorded proficiency remains below target. |
+| AI Coach | `docs/screenshots/04-ai-coach.png` | 1440 × 1000 | Workspace coach panel with generated guidance or a clearly labeled local fallback. Show the optional focus field and no credentials. |
+| Mobile workspace | `docs/screenshots/05-mobile-workspace.png` | 390 × 844 CSS px, export at 2× (780 × 1688) | Workspace at a mobile width with the path and next action readable without horizontal scrolling. |
 
-Run `cargo run --locked` and open <http://127.0.0.1:3000/profiles>. For an isolated demo, first set `export SKILLPATH_DB="$(mktemp -d)/coach.sqlite"` in the same shell. To try the local fallback, stop the process and run `GROQ_API_KEY='' cargo run --locked` with that database. Reopen the workspace after restarting. To restore file-based credentials after that one-command override, stop the process and run the original command again. An empty key exported in your shell must first be unset.
+Exact capture steps, synthetic data setup and privacy rules are in [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
 
-### Provider behavior
+## Core capabilities
 
-The default model supports strict JSON Schema on Groq’s chat completions API. Other model IDs receive the same JSON instructions with the schema option omitted. Every result passes local checks for structure, completion, nonempty text and length. Each section allows up to four entries of up to 600 characters. HTML is displayed as text. [Groq structured outputs](https://console.groq.com/docs/structured-outputs)
+| Capability | What SkillVector does |
+|---|---|
+| Persistent learner profiles | Stores display name, experience, summary, goal title and goal type in SQLite. Profiles can be reopened after a restart and edited in place. |
+| Graph-based discovery and gap analysis | Loads the supplied `skills.json` taxonomy, suggests broader related skills through parent relationships and compares recorded proficiency with confirmed requirements. |
+| Adaptive learning paths | Orders confirmed requirements with explicit prerequisites, then catalog order. A changed requirement re-plans the path while preserving completed study credit. |
+| Progress tracking and retained study credit | Separates “I practised this” from “I can demonstrate this level.” Study completion can clear a path milestone; only a proficiency update closes a proficiency gap. |
+| Personalized AI learning guidance | Produces a study strategy, rationale, objectives, exercises and completion criteria for the current actionable milestone, with a deterministic local fallback. |
 
-Groq receives years of experience, goal type, technical vocabulary matched locally in the goal and summary, proficiency and target levels, and current progress. Each topic, requirement and known-skill list is capped at 12. The current milestone is included independently. Names, database IDs and raw profile prose stay local. Custom labels are represented as “custom skill,” which limits the specificity of remote guidance.
+### Additional functionality
 
-The local server allows one in-flight generation. Requests allow 18 seconds, 2,048 output tokens and a 32 KiB response. Retries require a button press. Missing configuration, authentication and network failures, provider limits and unusable output show labeled local guidance for the current milestone. A changed context discards the result. Empty and completed paths skip generation. Coaching results last for the current view. On adapter failures, the local server writes the error category, HTTP status if received, elapsed milliseconds and a recognized Groq request ID if present to stderr. Record these fields when investigating a failed manual attempt.
+- **Editable quick preview:** Compare current and target levels across the catalog before creating a profile. The draft is transient and never written to learner storage.
+- **Safe workspace deletion:** A GET page explains the impact; deletion happens only through a confirmed POST with a freshness stamp and cascading cleanup of owned records.
+- **Optional coach focus:** A learner can add a bounded, single-line topic preference to a coaching request. It is advisory input, not a persistent profile field.
+- **Graceful AI fallback:** Missing configuration, provider errors and invalid output produce clearly labeled local guidance for the current milestone instead of breaking the workspace.
 
-### Verify without Groq
+## How it works
 
-Run the checks above from the repository root. Rust tests use injected providers, synthetic keys, ephemeral loopback HTTP servers and temporary SQLite files. They require permission to bind to loopback. JavaScript tests cover workspace feedback. Live quality and account access can be checked separately with an explicitly configured local run.
+1. Create a learner profile and define a goal as a project, role or stack.
+2. Record current skills and levels, or start with an empty profile.
+3. Confirm requirements directly from the skill catalog or explore related skills suggested by the taxonomy graph.
+4. Review the proficiency gap table and ordered learning path.
+5. Record study completion for an actionable step or update recorded proficiency.
+6. Optionally request AI coaching for the next milestone; continue the loop as the path changes.
 
-### Increment 4 acceptance
+```mermaid
+flowchart LR
+    A["Create learner profile"] --> B["Define goal"]
+    B --> C["Record known skills"]
+    C --> D["Confirm requirements or discover related skills"]
+    D --> E["Analyze proficiency gaps"]
+    E --> F["Order milestones by explicit prerequisites"]
+    F --> G["Record study completion or update proficiency"]
+    G --> H{"Workspace context changed?"}
+    H -->|Yes| F
+    H -->|No| I["Show next actionable milestone"]
+    I --> J["Optional AI coaching"]
+    J --> G
+```
 
-OpenCode approved the feature with no P0, P1 or P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved the browser retest with minor issues. Live Groq recovery, stale-tab recovery, changes during generation, keyboard focus, fallback and learner state protection passed. The earlier transient Groq HTTP failure remains unexplained.
+### Recorded proficiency is not study completion
 
-### Increment 5 acceptance
+| Signal | Meaning | Effect on the workspace |
+|---|---|---|
+| Recorded proficiency | The learner’s self-assessed level in a skill. | Closes a proficiency gap when it meets the requirement. |
+| Study completion | Practice credit for a specific skill and target level. | Can clear a learning-path milestone and unlock dependent steps. It does **not** create a proficiency record. |
 
-OpenCode's independent review approved the server-rendered interface with minor issues and no P0/P1 product defects. Previously reported Chromium checks covered the five core capabilities at four widths and approved with minor issues; the serving Git revision was not independently confirmed. Unrelated working-tree changes were isolated in a local stash. Commit `6d14fa7` applies the approved contrast, coach-action, copy and terminology fixes.
+This distinction is deliberate. Watching a lesson or completing an exercise is evidence of practice, not proof of ability. The gap table continues to show the recorded proficiency separately.
 
-The human subsequently reported 14/14 manual browser checks passing against confirmed HEAD `2c4bd69` with an isolated temporary database, including 390px layout, 200% zoom, live AI guidance once, focus handling, fallback presentation and persistence. This human browser acceptance is separate from OpenCode's engineering verification. Formatting, locked compilation, strict Clippy, 31 Rust tests and six JavaScript tests pass. Actual screen-reader speech and cross-browser behavior remain unverified.
+### Taxonomy relationships are not guaranteed prerequisites
 
-Generated guidance is advisory and may contain technical inaccuracies. One sampled response included an invalid `uvicorn` command and omitted completed study context. Reopen the workspace to refresh a separate learning-path panel that still shows an earlier milestone. Actual screen-reader announcements remain unverified. Review of possible duplicate announcements from nested live regions is deferred to UI polish.
+`data/skills.json` supplies skill names and parent categories. The discovery panel uses parent relationships to suggest broader skills, but a taxonomy relationship does not automatically mean “required before.” Only authored rules in `src/planning.rs` impose ordering; the current initial rule places Python before FastAPI when both are confirmed. Suggestions are explainable candidates, not a guarantee that they are complete or mandatory.
+
+## Architecture
+
+SkillVector is a Rust modular monolith. One Axum process serves the HTML application, static branding assets and form-based HTTP workflows; deterministic domain logic and persistence stay behind the HTTP layer.
+
+```mermaid
+flowchart TB
+    Browser["Browser<br/>HTML forms + HTMX"] -->|HTTP| Axum["Axum router"]
+    Axum --> Templates["Askama templates"]
+    Axum --> Preview["Quick gap preview"]
+    Axum --> Workspace["Workspace handlers"]
+    Preview --> Catalog["data/skills.json"]
+    Workspace --> Catalog
+    Workspace --> Domain["Deterministic analysis + planner"]
+    Domain --> Workspace
+    Workspace --> Repo["SQLx repository"]
+    Migrations["Embedded migrations 0001 to 0003"] --> SQLite[("SQLite")]
+    Repo --> SQLite
+    Workspace --> Coach["Coach orchestration"]
+    Coach --> Projection["Bounded context projection"]
+    Projection --> Groq["Groq Chat Completions"]
+    Groq -->|validated guidance| Coach
+    Groq -->|failure or invalid output| Fallback["Local deterministic guidance"]
+    Fallback --> Coach
+    Templates --> Browser
+```
+
+| Layer | Location | Responsibility |
+|---|---|---|
+| HTTP and composition | `src/lib.rs`, `src/workspace.rs` | Routes, extractors, form handling, redirects and response composition. |
+| Presentation | `templates/`, `assets/` | Askama pages and fragments, native CSS, SVG branding and progressive enhancement. |
+| Domain | `src/analysis.rs`, `src/planning.rs` | Level assessment, graph discovery, prerequisite ordering and milestone state. |
+| Persistence | `src/storage.rs`, `migrations/` | SQLx pool, schema migrations, profile ownership, study credit and transactional writes. |
+| AI boundary | `src/coach.rs`, `src/coach/groq.rs` | Bounded context projection, provider trait, Groq adapter, response validation and local fallback. |
+
+### Why these choices
+
+- **Axum + Tokio:** Small, typed HTTP layer with predictable async behavior and a straightforward path from routes to server-rendered responses.
+- **Askama:** Compile-time-checked templates with contextual HTML escaping. Pages and HTMX fragments share the same typed context.
+- **HTMX:** Small progressive-enhancement layer for catalog filtering, workspace edits, preview recalculation and coaching. Native forms remain usable when the CDN script is unavailable.
+- **SQLite + SQLx:** A zero-service local database with embedded migrations, foreign-key enforcement and transaction support. Suitable for a trusted local demo; not a distributed database.
+- **Groq adapter behind a provider trait:** Keeps remote AI behind one boundary, makes failure explicit and lets tests use synthetic providers.
+
+### Trade-offs
+
+- The interface is server-rendered and refreshes large workspace sections after edits; it does not use a client-side SPA.
+- SQLite and the single process keep setup simple but do not provide multi-tenant isolation or horizontal scaling.
+- The AI path allows one in-flight generation per server and no streaming; interactive latency is bounded rather than instant.
+- HTMX is loaded from a pinned CDN. Native navigation is the fallback, but the richest interactions require the script.
+- The taxonomy is intentionally sparse. Ancestor suggestions can omit relevant skills, and only one explicit prerequisite is currently authored.
+
+## Technology stack
+
+| Area | Used in this repository |
+|---|---|
+| Language | Rust 2024 edition |
+| Async runtime | Tokio |
+| HTTP | Axum 0.8 |
+| Templates | Askama 0.14 |
+| Data | SQLite, SQLx 0.8 (`sqlite`, `migrate`, `macros`) |
+| Serialization | Serde, `serde_json` |
+| HTTP client | `reqwest` with rustls |
+| Configuration | `dotenvy` |
+| Errors | `thiserror` |
+| Frontend | Server-rendered HTML, HTMX 2.0.4, native CSS and inline SVG |
+| AI provider | Groq Chat Completions, default `openai/gpt-oss-120b` |
+| Testing | `cargo test`, Node’s built-in test runner, `tempfile`, Tower’s `oneshot` |
+
+No frontend framework, CSS framework, container stack or external database is required.
+
+## Getting started
+
+### Prerequisites
+
+- Stable Rust with edition 2024 support.
+- Git.
+- Node.js 20 or newer for the JavaScript tests.
+- Optional: a Groq API key for live coaching. Local fallback works without one.
+
+### Clone and run
+
+```sh
+git clone https://github.com/dipto0321/skillvector.git
+cd skillvector
+cargo run --locked
+```
+
+Open <http://127.0.0.1:3000/profiles>. The editable quick preview is at <http://127.0.0.1:3000/>.
+
+### Environment configuration
+
+```sh
+cp .env.example .env
+```
+
+Set `GROQ_API_KEY` in `.env` if you want live coaching. `GROQ_MODEL` is optional and defaults to `openai/gpt-oss-120b`. The tracked `.env.example` contains only placeholders. `.env` is ignored by Git; process environment variables take precedence over the file.
+
+### Database and migrations
+
+The default database is `skillpath.db` in the working directory. Override it with `SKILLPATH_DB`:
+
+```sh
+export SKILLPATH_DB="$(mktemp -d)/skillvector.sqlite"
+cargo run --locked
+```
+
+SQLx applies embedded migrations automatically at startup, then synchronizes the official taxonomy in a transaction. The schema includes profile ownership, memberships, dismissals, study completions and a retired-profile-ID floor. Use synthetic profiles; this local demo has no authentication.
+
+### Run without an API key
+
+```sh
+SKILLPATH_DB="$(mktemp -d)/skillvector.sqlite" GROQ_API_KEY='' cargo run --locked
+```
+
+The coach uses deterministic local guidance for the current milestone. It is clearly labeled as not AI-generated and does not close proficiency gaps or change the learning path.
+
+## Testing and engineering quality
+
+Run the complete local verification from the repository root:
+
+```sh
+cargo fmt --check
+cargo check --locked
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+node --test tests/*.test.mjs
+```
+
+Latest verified baseline: **36 Rust tests** and **7 JavaScript tests** passing.
+
+The Rust suite covers HTTP contracts, editable preview validation and native fallback, profile isolation, deletion confirmation and stale stamps, cascading cleanup, migration upgrade from a synthetic legacy database, ID retirement, planning, study credit, provider failure categories and coach state transitions. Tests use temporary SQLite files, synthetic configuration, injected providers and loopback HTTP servers; no live AI or production data is required.
+
+JavaScript tests cover accessible preview and workspace feedback, coach focus restoration and error clearing. They do not constitute a full browser acceptance suite. Actual screen-reader speech and cross-browser behavior remain unverified.
+
+## AI integration and resilience
+
+The optional coach uses Groq Chat Completions at `https://api.groq.com/openai/v1/chat/completions`. The default model is `openai/gpt-oss-120b`; the default path requests strict JSON Schema output. Other configured model IDs receive the same plain-text JSON instructions without the schema option.
+
+A request contains a bounded projection of the workspace: years of experience, goal type, matched technical vocabulary, proficiency and target levels, current progress and the actionable milestone. Learner display names, database IDs and raw profile prose stay local; matched skill names and levels are sent. Custom labels are sent as “custom skill,” which limits remote specificity.
+
+Resilience measures include:
+
+- **Bounded requests:** 18-second timeout, 2,048 output tokens and a 32 KiB response cap.
+- **Bounded context:** topic, requirement and known-skill lists are capped, and each guidance section has a small item limit and character bound.
+- **Validation:** structure, completion, non-empty text and length are checked before display; HTML is treated as text.
+- **One in-flight generation:** a server-side semaphore prevents concurrent coaching work.
+- **Stale-context protection:** a workspace stamp is checked before generation and again before the result is accepted.
+- **Optional focus:** at most 400 trimmed characters, with control characters rejected; it is advisory topic input, not persisted profile data.
+- **Deterministic fallback:** missing configuration, authentication failures, rate limits, timeouts, network errors, oversized or truncated responses, and invalid guidance all produce labeled local guidance for the current milestone.
+
+AI is advisory by design. It does not control learner proficiency, study credit, confirmed requirements, prerequisite rules or path state. Those remain deterministic application behavior.
+
+### Limitations
+
+- Generated guidance can be technically inaccurate or generic; it is not a substitute for a qualified instructor or production assessment.
+- Live model quality, latency and account access depend on the configured Groq account and model.
+- Local fallback is deliberately conservative and cannot tailor exercises to the requested focus.
+- Coaching results last for the current view and are not stored.
+- The application does not stream responses or provide offline AI generation.
+- No production deployment, availability guarantee or security certification is claimed.
+
+## Agentic engineering
+
+SkillVector was built incrementally with AI coding agents, explicit human steering and independent engineering review. The decision record is in [`.worklog/README.md`](.worklog/README.md), and the repository’s agent conventions are in [`AGENTS.md`](AGENTS.md).
+
+The worklog preserves 15 engineering decisions, alternatives, trade-offs, human corrections, commit references and verification history. Work moved through short-lived feature branches and non-fast-forward merges; commits were not squashed, rebased or force-pushed, so the incremental history remains inspectable.
+
+Agent and model attribution follows the worklog:
+
+- **Codex CLI — GPT-6.2 Astra and GPT-6-Luna:** primary implementation across the increment work.
+- **OpenCode — various free-tier models:** independent engineering reviews.
+- **OpenCode — DeepSeek V4.1 Flash:** Increment 5 finishing, polishing and bug fixes; Increment 6 implementation; final verification.
+- **ChatGPT (GPT-6.2):** architecture planning, engineering guidance, design review and browser-based QA.
+
+The application runtime model is separate: Groq-hosted `openai/gpt-oss-120b` at request time. Raw agent session logs are not included in this repository.
+
+## Proxify Hackathon: Go Beyond Your Stack
+
+This repository is the SkillVector submission for the **Proxify Hackathon 2026: Go Beyond Your Stack**. The original challenge brief is in [`docs/CHALLENGE.md`](docs/CHALLENGE.md).
+
+The assigned distance was **Far**, and the selected implementation stack was **Rust**. The author’s primary experience is in TypeScript and Python, so the project deliberately used an unfamiliar systems language rather than translating a familiar framework into Rust syntax.
+
+| Hackathon capability | Implemented surface |
+|---|---|
+| Skill profile | Persistent profile, experience, goal and skill levels. |
+| Gap analysis | Graph discovery and proficiency comparison against confirmed requirements. |
+| Learning path | Ordered milestones with explicit prerequisites and next-step state. |
+| Progress check | Study completion, retained credit, proficiency separation and replanning. |
+| Agent feature | Bounded Groq coaching with validation, stale checks, focus input and deterministic fallback. |
+
+The main engineering outcomes were a typed modular monolith, compile-checked server-rendered templates, a deterministic domain model, transaction-safe profile lifecycle, and an AI boundary that fails visibly rather than silently.
+
+**Demo video:** pending final recording. No link is included until a published URL exists.
+
+## Author
+
+**Dipto Karmakar**
+
+- Portfolio: <https://diptokarmakar.me>
+- GitHub: <https://github.com/dipto0321>
+- Repository: <https://github.com/dipto0321/skillvector>
+
+## Project status and limitations
+
+- Local demonstration project; not production-ready or deployed as a hosted service.
+- No authentication, multi-tenancy, horizontal scaling or external database support.
+- No license file is included; usage terms are not declared in this repository.
+- Screenshot assets are pending capture; see [`docs/screenshots/CAPTURE.md`](docs/screenshots/CAPTURE.md).
+- Manual browser testing was broadly successful, but not every individual acceptance criterion was explicitly verified.
+- Screen-reader speech, cross-browser behavior and live AI output quality have not been systematically verified.
