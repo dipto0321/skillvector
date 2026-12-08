@@ -46,6 +46,8 @@ pub(crate) enum Failure {
 
 #[derive(Serialize)]
 pub(crate) struct Context {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub focus: String,
     years: i64,
     experience_topics: Vec<String>,
     goal_type: String,
@@ -129,6 +131,7 @@ impl Context {
             )
         });
         Some(Self {
+            focus: String::new(),
             years: profile.years,
             experience_topics: topics(&profile.summary, entries),
             goal_type: profile.goal_type.clone(),

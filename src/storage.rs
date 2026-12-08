@@ -73,7 +73,9 @@ pub(crate) async fn profiles(pool: &SqlitePool) -> sqlx::Result<Vec<Profile>> {
 pub(crate) async fn save(pool: &SqlitePool, id: Option<i64>, data: &Details) -> sqlx::Result<i64> {
     let query = match id {
         None => {
-            "INSERT INTO profiles(name,years,summary,goal_title,goal_type) VALUES(?,?,?,?,?) RETURNING id"
+            "INSERT INTO profiles(id,name,years,summary,goal_title,goal_type)
+             SELECT max(coalesce((SELECT max(id) FROM profiles), 0), retired_through) + 1,
+                    ?,?,?,?,? FROM profile_id_floor WHERE singleton=1 RETURNING id"
         }
         Some(_) => {
             "UPDATE profiles SET name=?,years=?,summary=?,goal_title=?,goal_type=? WHERE id=? RETURNING id"

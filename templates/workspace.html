@@ -16,6 +16,7 @@
 </tbody></table>{% endif %}</section>
 <div class="skill-panels">{% include "skills.html" %}</div>
 <section class="panel profile-edit" id="profile-details" tabindex="-1"><h3>Profile and goal</h3>
-<form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save details</button></form></section>
+<form method="post" action="/profiles/{{ profile.id }}" hx-post="/profiles/{{ profile.id }}" hx-select="main" hx-target="main" hx-swap="outerHTML">{% include "details.html" %}<button>Save details</button></form>
+<p class="footnote"><a href="/profiles/{{ profile.id }}/delete">Delete workspace</a></p></section>
 </section>
 {% endblock %}
