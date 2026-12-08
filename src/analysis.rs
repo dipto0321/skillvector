@@ -60,6 +60,15 @@ impl fmt::Display for Assessment {
         write!(formatter, "{self:?}")
     }
 }
+impl Assessment {
+    pub fn label(&self) -> &'static str {
+        match self {
+            Self::Missing => "Not assessed",
+            Self::Insufficient => "Below target",
+            Self::Satisfied => "Target met",
+        }
+    }
+}
 impl Entry {
     pub fn assessment(&self, target: &Level) -> Assessment {
         assess(self.known, *target)

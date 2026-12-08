@@ -1,5 +1,5 @@
 use crate::{
-    analysis::{Entry, Level, Suggestion, suggestions},
+    analysis::{Assessment, Entry, Level, Suggestion, suggestions},
     coach::{self, Context, Groq, Guidance, Provider},
     planning::{Plan, RULES, plan},
     storage::{self, Details, Profile},
@@ -14,6 +14,7 @@ use axum::{
 };
 use serde::Deserialize;
 use sqlx::SqlitePool;
+use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 
@@ -56,20 +57,20 @@ impl IntoResponse for Error {
 impl From<sqlx::Error> for Error {
     fn from(err: sqlx::Error) -> Self {
         match err {
-            sqlx::Error::RowNotFound => {
-                Self(StatusCode::NOT_FOUND, "Profile or skill was not found.")
-            }
-            sqlx::Error::Database(ref error) if error.is_unique_violation() => Self(
-                StatusCode::CONFLICT,
-                "That skill already exists. Select it from the catalog.",
+            sqlx::Error::RowNotFound => Self(
+                StatusCode::NOT_FOUND,
+                "That profile or skill no longer exists.",
             ),
+            sqlx::Error::Database(ref error) if error.is_unique_violation() => {
+                Self(StatusCode::CONFLICT, "That skill is already in your list.")
+            }
             sqlx::Error::Database(ref error) if error.is_foreign_key_violation() => Self(
                 StatusCode::BAD_REQUEST,
-                "Select an existing profile and skill.",
+                "Choose an existing workspace and skill.",
             ),
             _ => Self(
                 StatusCode::INTERNAL_SERVER_ERROR,
-                "Could not access the workspace. Please retry.",
+                "Something went wrong. Try again.",
             ),
         }
     }
@@ -78,7 +79,7 @@ fn page(template: impl Template) -> Result<Html<String>, Error> {
     template.render().map(Html).map_err(|_| {
         Error(
             StatusCode::INTERNAL_SERVER_ERROR,
-            "Could not display the workspace.",
+            "We couldn’t load this workspace. Try again.",
         )
     })
 }
@@ -117,7 +118,7 @@ fn check(data: &Details) -> Result<(), Error> {
     } else {
         Err(Error(
             StatusCode::BAD_REQUEST,
-            "Check the name, experience (0-80 years), summary and goal fields.",
+            "Check your name, experience, summary and goal.",
         ))
     }
 }
@@ -148,11 +149,216 @@ struct Filter {
     #[serde(default)]
     saved: bool,
 }
+struct RelationshipNode<'a> {
+    name: &'a str,
+    x: i32,
+    y: i32,
+    target: Level,
+    known: Option<Level>,
+    status: Assessment,
+    milestone: &'static str,
+    milestone_class: &'static str,
+    studied: Option<Level>,
+    study_complete: bool,
+    broader: Option<&'a str>,
+}
+struct RelationshipEdge {
+    path: String,
+    kind: &'static str,
+    description: String,
+}
+struct RelationshipMap<'a> {
+    width: i32,
+    height: i32,
+    nodes: Vec<RelationshipNode<'a>>,
+    edges: Vec<RelationshipEdge>,
+    text: Vec<String>,
+    omitted: usize,
+}
+
+fn prerequisite_edge(sx: i32, sy: i32, tx: i32, ty: i32, from: &str, to: &str) -> RelationshipEdge {
+    let (start, end) = if tx > sx {
+        ((sx + 196, sy + 56), (tx, ty + 56))
+    } else {
+        ((sx + 98, sy + 112), (tx + 98, ty))
+    };
+    let mx = (start.0 + end.0) / 2;
+    RelationshipEdge {
+        path: format!(
+            "M {} {} C {} {}, {} {}, {} {}",
+            start.0, start.1, mx, start.1, mx, end.1, end.0, end.1
+        ),
+        kind: "prerequisite",
+        description: format!("{from} is required before {to}"),
+    }
+}
+
+fn taxonomy_edge(sx: i32, sy: i32, tx: i32, ty: i32, from: &str, to: &str) -> RelationshipEdge {
+    let (sx, sy, tx, ty) = (sx + 98, sy, tx + 98, ty);
+    RelationshipEdge {
+        path: format!(
+            "M {} {} C {} {}, {} {}, {} {}",
+            sx,
+            sy,
+            sx,
+            sy - 16,
+            tx,
+            ty - 16,
+            tx,
+            ty
+        ),
+        kind: "taxonomy",
+        description: format!("{from} is a broader skill for {to}"),
+    }
+}
+
+fn relationship_map<'a>(entries: &'a [Entry], path: &Plan<'a>) -> RelationshipMap<'a> {
+    let mut depths: Vec<(&str, usize)> = Vec::new();
+    let mut rows = [0usize; 3];
+    let mut nodes = Vec::new();
+    let mut positions = HashMap::new();
+
+    for step in path.steps.iter().take(8) {
+        let depth = step
+            .dependencies
+            .iter()
+            .filter_map(|dependency| {
+                depths
+                    .iter()
+                    .find(|(name, _)| *name == dependency.name)
+                    .map(|(_, depth)| depth + 1)
+            })
+            .max()
+            .unwrap_or(0);
+        depths.push((step.entry.name.as_str(), depth));
+        let column = depth.min(2);
+        let row = rows[column];
+        rows[column] += 1;
+        let x = 24 + column as i32 * 212;
+        let y = 24 + row as i32 * 124;
+        positions.insert(step.entry.name.as_str(), (x, y));
+        let (milestone, milestone_class) = if step.cleared {
+            ("Complete", "cleared")
+        } else if step.ready {
+            ("Ready", "ready")
+        } else {
+            ("Blocked", "blocked")
+        };
+        let broader = step
+            .entry
+            .parent_id
+            .and_then(|id| entries.iter().find(|entry| entry.id == id))
+            .map(|entry| entry.name.as_str());
+        nodes.push(RelationshipNode {
+            name: &step.entry.name,
+            x,
+            y,
+            target: step.target,
+            known: step.entry.known,
+            status: step.entry.assessment(&step.target),
+            milestone,
+            milestone_class,
+            studied: step.entry.studied,
+            study_complete: step.study_complete,
+            broader,
+        });
+    }
+
+    let height = (rows.iter().copied().max().unwrap_or(0) as i32 * 124 + 32).max(156);
+    let mut edges = Vec::new();
+    for step in path.steps.iter().take(8) {
+        let Some(&(sx, sy)) = positions.get(step.entry.name.as_str()) else {
+            continue;
+        };
+        for dependency in &step.dependencies {
+            if let Some(&(px, py)) = positions.get(dependency.name) {
+                edges.push(prerequisite_edge(
+                    px,
+                    py,
+                    sx,
+                    sy,
+                    dependency.name,
+                    &step.entry.name,
+                ));
+            }
+        }
+        if let Some(parent) = step
+            .entry
+            .parent_id
+            .and_then(|id| path.steps.iter().find(|candidate| candidate.entry.id == id))
+            && let Some(&(px, py)) = positions.get(parent.entry.name.as_str())
+        {
+            edges.push(taxonomy_edge(
+                px,
+                py,
+                sx,
+                sy,
+                &parent.entry.name,
+                &step.entry.name,
+            ));
+        }
+    }
+
+    let mut text = Vec::with_capacity(path.steps.len());
+    for step in &path.steps {
+        let current = step
+            .entry
+            .known
+            .map_or_else(|| "unrecorded".into(), |level| level.to_string());
+        let mut line = format!(
+            "{} — you: {current}; target: {}; status: {}; milestone: {}.",
+            step.entry.name,
+            step.target,
+            step.entry.assessment(&step.target),
+            if step.cleared {
+                "complete"
+            } else if step.ready {
+                "ready"
+            } else {
+                "blocked"
+            }
+        );
+        if let Some(studied) = step.entry.studied {
+            if step.study_complete {
+                line.push_str(&format!(" Study completed at {studied}."));
+            } else {
+                line.push_str(&format!(" Study: {studied}."));
+            }
+        }
+        if let Some(parent) = step
+            .entry
+            .parent_id
+            .and_then(|id| entries.iter().find(|entry| entry.id == id))
+        {
+            line.push_str(&format!(" Related skill: {}.", parent.name));
+        }
+        for dependency in &step.dependencies {
+            line.push_str(&format!(
+                " Requires {} at {}.",
+                dependency.name, dependency.target
+            ));
+        }
+        text.push(line);
+    }
+
+    let width = (nodes.iter().map(|node| node.x + 196).max().unwrap_or(220) + 24).max(344);
+
+    RelationshipMap {
+        width,
+        height,
+        omitted: path.steps.len().saturating_sub(nodes.len()),
+        nodes,
+        edges,
+        text,
+    }
+}
+
 #[derive(Template)]
 #[template(path = "workspace.html")]
 struct Workspace<'a> {
     coach: Panel,
     path: Plan<'a>,
+    graph: RelationshipMap<'a>,
     changed: Option<&'a Entry>,
     known_count: usize,
     gap_count: usize,
@@ -175,7 +381,7 @@ async fn show(
     {
         return Err(Error(
             StatusCode::BAD_REQUEST,
-            "Select an official discovery target.",
+            "Choose a skill from the library.",
         ));
     }
     let needle = filter.q.trim().to_lowercase();
@@ -185,12 +391,14 @@ async fn show(
         .collect();
     let path = plan(&entries, RULES)
         .map_err(|message| Error(StatusCode::INTERNAL_SERVER_ERROR, message))?;
+    let graph = relationship_map(&entries, &path);
     page(Workspace {
         coach: Panel::new(&profile, &entries, &path),
         changed: entries
             .iter()
             .find(|entry| Some(entry.id) == filter.changed),
         path,
+        graph,
         known_count: entries.iter().filter(|entry| entry.known.is_some()).count(),
         gap_count: entries
             .iter()
@@ -225,15 +433,12 @@ async fn edit(
     ) {
         return Err(Error(
             StatusCode::BAD_REQUEST,
-            "Choose a valid skill action.",
+            "That action isn’t available.",
         ));
     }
     let level = match (data.action.as_str(), data.level) {
         ("known" | "required", None) => {
-            return Err(Error(
-                StatusCode::BAD_REQUEST,
-                "Select a proficiency level.",
-            ));
+            return Err(Error(StatusCode::BAD_REQUEST, "Choose a level."));
         }
         (_, value) => value.unwrap_or(Level::Beginner),
     };
@@ -258,7 +463,7 @@ async fn custom(
     {
         return Err(Error(
             StatusCode::BAD_REQUEST,
-            "Enter a skill name of 1-80 characters and choose a destination.",
+            "Enter a skill name and choose where it belongs.",
         ));
     }
     storage::custom(&pool, id, &data.name, &data.action, data.level).await?;
@@ -284,7 +489,7 @@ async fn complete(
             }
             storage::CompletionError::Stale => Error(
                 StatusCode::CONFLICT,
-                "This step is no longer actionable at that target. Refresh the path.",
+                "This step changed. Refresh the page and try again.",
             ),
         })?;
     Ok(saved(id))
@@ -319,7 +524,7 @@ async fn delete_workspace(
     if form.confirmation != "delete" {
         return Err(Error(
             StatusCode::CONFLICT,
-            "Review the current workspace before confirming deletion.",
+            "This workspace changed. Review it again before deleting.",
         ));
     }
     storage::delete_workspace(&pool, id, &form.stamp, coach::stamp)
@@ -328,7 +533,7 @@ async fn delete_workspace(
             storage::DeleteError::Database(error) => Error::from(error),
             storage::DeleteError::Stale => Error(
                 StatusCode::CONFLICT,
-                "Review the current workspace before confirming deletion.",
+                "This workspace changed. Review it again before deleting.",
             ),
         })?;
     Ok(Redirect::to("/profiles?deleted=true"))
@@ -355,9 +560,9 @@ impl Panel {
             .map(|s| format!("{} · {}", s.entry.name, s.target));
         let completed = !path.steps.is_empty() && milestone.is_none();
         let message = if path.steps.is_empty() {
-            "Confirm a requirement to get coaching."
+            "Add a target skill to get coaching."
         } else if completed {
-            "All current milestones are cleared."
+            "All milestones are complete."
         } else {
             ""
         };
@@ -392,8 +597,7 @@ impl Panel {
         self.milestone = None;
         self.completed = false;
         self.recovery = true;
-        self.message =
-            "Your learning context changed. Reopen the workspace for the current milestone.".into();
+        self.message = "Your workspace changed. Reopen it for the latest guidance.".into();
         self
     }
 }
@@ -437,14 +641,13 @@ async fn generate<P: Provider>(
     if focus.chars().count() > 400 || focus.chars().any(char::is_control) {
         return Err(Error(
             StatusCode::BAD_REQUEST,
-            "Enter a single-line focus of up to 400 characters.",
+            "Use one line, up to 400 characters.",
         ));
     }
     coach.focus = focus.to_owned();
     ctx.focus = coach.focus.clone();
     let Ok(_permit) = slots.try_acquire() else {
-        coach.message =
-            "A coaching request is already running. Wait for it to finish before retrying.".into();
+        coach.message = "Guidance is already being generated. Try again when it finishes.".into();
         coach.retry = true;
         return coach.response(fragment);
     };
@@ -462,7 +665,7 @@ async fn generate<P: Provider>(
     });
     coach.advice = Some(match result {
         Ok(advice) => {
-            coach.message = "AI-generated guidance from Groq.".into();
+            coach.message = "AI guidance is ready.".into();
             advice
         }
         Err(error) => {
@@ -479,3 +682,5 @@ async fn generate<P: Provider>(
 
 #[cfg(test)]
 mod coach_tests;
+#[cfg(test)]
+mod graph_tests;

@@ -120,7 +120,7 @@ async fn guidance_tracks_persisted_inputs_and_preserves_learner_state() {
     let stamp = snapshot(&pool, id).await;
     let result = post_coach(app.clone(), id, stamp.clone()).await;
     assert!(
-        result.contains("AI-generated guidance from Groq")
+        result.contains("AI guidance is ready")
             && result.contains("privateExample()")
             && !result.contains("<script>privateExample")
     );
@@ -135,7 +135,7 @@ async fn guidance_tracks_persisted_inputs_and_preserves_learner_state() {
     let fallback = post_coach(failed, id, stamp.clone()).await;
     assert!(
         fallback.contains("Local guidance (not AI-generated)")
-            && fallback.contains("Retry AI guidance")
+            && fallback.contains("Try again")
             && fallback.contains("Python")
     );
     assert_eq!(snapshot(&pool, id).await, stamp);
@@ -195,7 +195,7 @@ async fn no_provider_call_for_empty_or_finished_path() {
     assert!(
         post_coach(app.clone(), id, snapshot(&pool, id).await)
             .await
-            .contains("Confirm a requirement")
+            .contains("Add a target skill")
     );
     for action in ["known", "required"] {
         storage::edit_skill(&pool, id, 75, action, Level::Intermediate)
@@ -205,7 +205,7 @@ async fn no_provider_call_for_empty_or_finished_path() {
     assert!(
         post_coach(app, id, snapshot(&pool, id).await)
             .await
-            .contains("All current milestones are cleared")
+            .contains("All milestones are complete")
     );
     assert!(provider.inputs.lock().await.is_empty());
 }
@@ -223,7 +223,11 @@ async fn concurrent_edit_discards_delayed_result_and_duplicate_submission() {
     let stamp = snapshot(&pool, id).await;
     let delayed = tokio::spawn(post_coach(app.clone(), id, stamp.clone()));
     provider.started.notified().await;
-    assert!(post_coach(app, id, stamp).await.contains("already running"));
+    assert!(
+        post_coach(app, id, stamp)
+            .await
+            .contains("already being generated")
+    );
     storage::edit_skill(&pool, id, 75, "required", Level::Expert)
         .await
         .unwrap();
@@ -234,7 +238,7 @@ async fn concurrent_edit_discards_delayed_result_and_duplicate_submission() {
 }
 
 fn assert_stale(body: &str) {
-    assert!(body.contains("role=\"status\" id=\"coach-status\">Your learning context changed."));
+    assert!(body.contains("role=\"status\" id=\"coach-status\">Your workspace changed."));
     assert!(
         body.contains("id=\"coach-recover\"")
             && !body.contains("id=\"coach-form\"")
@@ -305,9 +309,7 @@ async fn coach_actions_match_embedded_completed_and_standalone_states() {
     let stamp = snapshot(&pool, id).await;
 
     let generated = post_coach(app.clone(), id, stamp.clone()).await;
-    assert!(
-        !generated.contains("coach-recover") && !generated.contains("Reopen current workspace")
-    );
+    assert!(!generated.contains("coach-recover") && !generated.contains("Reopen workspace"));
     assert!(generated.contains("id=\"generate-coach\""));
 
     let standalone = post_coach_native(app.clone(), id, stamp).await;
@@ -323,7 +325,7 @@ async fn coach_actions_match_embedded_completed_and_standalone_states() {
     assert!(!workspace.contains("id=\"coach-recover\""));
 
     let completed = post_coach_native(app, id, snapshot(&pool, id).await).await;
-    assert!(completed.contains("All current milestones are cleared"));
+    assert!(completed.contains("All milestones are complete"));
     assert!(completed.contains("id=\"coach-return\""));
     assert!(!completed.contains("id=\"coach-recover\""));
 }
@@ -368,10 +370,7 @@ async fn coach_focus_is_validated_forwarded_and_read_only() {
     for focus in ["bad%0Aline", &"x".repeat(401)] {
         let (status, message) = post_coach_focus(app.clone(), id, &stamp, focus).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(
-            message,
-            "Enter a single-line focus of up to 400 characters."
-        );
+        assert_eq!(message, "Use one line, up to 400 characters.");
     }
     assert_eq!(provider.inputs.lock().await.len(), 2);
     assert_eq!(snapshot(&pool, id).await, stamp);

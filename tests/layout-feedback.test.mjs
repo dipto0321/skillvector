@@ -14,7 +14,7 @@ test("workspace layout announces safe HTMX errors and clears on retry", () => {
 
   for (const [status, header, expected] of [
     [400, "Select an existing profile and skill.", "Select an existing profile and skill."],
-    [500, "private database path", "Workspace unavailable. Please retry."],
+    [500, "private database path", "We couldn’t load this workspace. Try again."],
   ]) {
     listeners.get("htmx:responseError")({ detail: { xhr: {
       status,
@@ -39,7 +39,7 @@ test("coach announces generation and transport failure with a keyboard-operable 
   assert.match(coach, /method="post" action="[^"]+\/coach"/);
   assert.doesNotMatch(coach, /hx-disabled-elt|hx-select/);
   assert.match(coach, /hx-sync="this:drop"/);
-  assert.match(coach, /<button id="generate-coach">.*Retry AI guidance/);
+  assert.match(coach, /<button id="generate-coach"[^>]*>.*Try again/);
   const listeners = new Map();
   const status = { textContent: "" };
   const error = { textContent: "" };
@@ -84,7 +84,7 @@ test("coach restores focus to the new action or recovery link only for the activ
 
 test("control borders meet 3:1 contrast against the white surface", () => {
   const css = readFileSync(new URL("../assets/skillvector.css", import.meta.url), "utf8");
-  const control = css.match(/--control:\s*(#[0-9a-f]{6})/i)[1];
+  const control = css.match(/--control-border:\s*(#[0-9a-f]{6})/i)[1];
   const luminance = hex => {
     const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
       .map(value => value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);

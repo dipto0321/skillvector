@@ -1,0 +1,37 @@
+<section class="panel relationship-panel" id="skill-map" tabindex="-1" aria-labelledby="relationship-heading">
+  <div class="section-head"><h3 id="relationship-heading">Skill map</h3></div>
+  {% if graph.nodes.is_empty() %}
+  <p class="preview-empty">Add target skills to see how they connect.</p>
+  {% else %}
+  <figure class="relationship-map" style="--map-width: {{ graph.width }}px; --map-height: {{ graph.height }}px">
+    <svg class="relationship-edges" viewBox="0 0 {{ graph.width }} {{ graph.height }}" aria-hidden="true" focusable="false">
+      <defs>
+        <marker id="arrow-prerequisite" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z"></path>
+        </marker>
+        <marker id="arrow-taxonomy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z"></path>
+        </marker>
+      </defs>
+      {% for edge in graph.edges %}
+      <path class="{{ edge.kind }}" d="{{ edge.path }}" marker-end="url(#arrow-{{ edge.kind }})"><title>{{ edge.description }}</title></path>
+      {% endfor %}
+    </svg>
+    <ul class="relationship-nodes">
+      {% for node in graph.nodes %}
+      <li class="relationship-node status-{{ node.status }}" style="--x: {{ node.x }}px; --y: {{ node.y }}px">
+        <div class="relationship-node-head"><strong title="{{ node.name }}">{{ node.name }}</strong><span class="badge {{ node.status }}">{{ node.status.label() }}</span></div>
+        <p class="relationship-levels">You: {% if let Some(known) = node.known %}{{ known }}{% else %}Not assessed{% endif %} · Target: {{ node.target }}</p>
+        <div class="relationship-meta"><span class="badge milestone-{{ node.milestone_class }}">{{ node.milestone }}</span>{% if node.study_complete %}<span class="relationship-note">Study completed</span>{% else if let Some(studied) = node.studied %}<span class="relationship-note">Study: {{ studied }}</span>{% endif %}{% if let Some(broader) = node.broader %}<span class="relationship-note">Related: {{ broader }}</span>{% endif %}</div>
+      </li>
+      {% endfor %}
+    </ul>
+  </figure>
+  <div class="relationship-legend"><span><i class="edge prerequisite"></i>Required order</span><span><i class="edge taxonomy"></i>Related skill</span></div>
+  {% if graph.omitted > 0 %}<p class="footnote">Showing {{ graph.nodes.len() }} of {{ graph.text.len() }} skills. The full table is below.</p>{% endif %}
+  <details class="relationship-alternative">
+    <summary>Text version of the skill map</summary>
+    <ul>{% for line in graph.text %}<li>{{ line }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</section>

@@ -16,6 +16,8 @@ pub(crate) struct Step<'a> {
     pub dependencies: Vec<Prerequisite<'a>>,
     pub cleared: bool,
     pub ready: bool,
+    pub study_complete: bool,
+    pub proficiency_met: bool,
 }
 
 pub(crate) struct Plan<'a> {
@@ -90,8 +92,9 @@ pub(crate) fn plan<'a>(
                     })
             })
             .collect();
-        let done =
-            entry.assessment(&target) == Assessment::Satisfied || entry.studied >= Some(target);
+        let proficiency_met = entry.assessment(&target) == Assessment::Satisfied;
+        let study_complete = entry.studied >= Some(target);
+        let done = proficiency_met || study_complete;
         let ready = !done && dependencies.iter().all(|dependency| dependency.cleared);
         if done {
             cleared += 1;
@@ -105,6 +108,8 @@ pub(crate) fn plan<'a>(
             dependencies,
             cleared: done,
             ready,
+            study_complete,
+            proficiency_met,
         });
     }
     Ok(Plan {

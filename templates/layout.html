@@ -12,13 +12,13 @@
 <a class="skip" href="#main-content">Skip to content</a>
 <header class="topbar"><div class="shell bar-inner">
   <a class="brand" href="/profiles"><img alt="" src="/assets/vector.svg" width="32" height="32">SkillVector</a>
-  <nav aria-label="Main navigation"><a href="/profiles" {% block profiles_nav %}{% endblock %}>Profiles</a><a href="/" {% block preview_nav %}{% endblock %}>Quick gap preview</a></nav>
+  <nav aria-label="Main navigation"><a href="/profiles" {% block profiles_nav %}{% endblock %}>Workspaces</a><a href="/preview" {% block preview_nav %}{% endblock %}>Quick preview</a></nav>
 </div></header>
 <main id="main-content" class="shell" tabindex="-1">
   <p role="alert" id="error"></p>
   {% block content %}{% endblock %}
 </main>
-<footer class="shell"><span class="footer-brand">SkillVector</span>Give your skills direction.</footer>
+<footer class="shell"><span class="footer-brand">SkillVector</span><span>Give your skills direction.</span></footer>
 {% block feedback %}
 <script>
 document.body.addEventListener("htmx:beforeRequest",event=>{
@@ -58,7 +58,7 @@ document.body.addEventListener("htmx:afterSettle",event=>{
 });
 document.body.addEventListener("htmx:responseError",event=>{
   const xhr=event.detail.xhr;
-  document.querySelector("#error").textContent=xhr.status>=500 ? "Workspace unavailable. Please retry." : xhr.getResponseHeader("x-workspace-message") || "Check the submitted values and try again.";
+  document.querySelector("#error").textContent=xhr.status>=500 ? "We couldn’t load this workspace. Try again." : xhr.getResponseHeader("x-workspace-message") || "Check your entries and try again.";
 });
 document.body.addEventListener("htmx:afterRequest",event=>{
   const form=event.detail.elt;
@@ -67,7 +67,7 @@ document.body.addEventListener("htmx:afterRequest",event=>{
     if(event.detail.failed) document.querySelector("#coach-status").textContent="Guidance unavailable. Try again.";
   }
 });
-for(const type of ["htmx:sendError","htmx:timeout"]) document.body.addEventListener(type,()=>document.querySelector("#error").textContent="Connection failed. Check your connection and retry.");
+for(const type of ["htmx:sendError","htmx:timeout"]) document.body.addEventListener(type,()=>document.querySelector("#error").textContent="Connection lost. Check your connection and try again.");
 </script>
 {% endblock %}
 </body></html>

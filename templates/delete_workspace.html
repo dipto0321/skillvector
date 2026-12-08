@@ -3,10 +3,10 @@
 {% block content %}
 <header class="intro"><h1>Delete {{ profile.name }}’s workspace?</h1></header>
 <section class="panel">
-<p>This permanently deletes this learner’s profile, goal, skills, requirements and study history. Other learners keep their workspaces.</p>
+<p>This permanently deletes this workspace, including its skills, targets and progress. Other workspaces are not affected.</p>
 <form class="row-form" method="post" action="/profiles/{{ profile.id }}/delete">
 <input type="hidden" name="stamp" value="{{ stamp }}">
 <a href="/profiles/{{ profile.id }}#profile-details">Cancel</a>
-<button name="confirmation" value="delete">Delete workspace permanently</button>
+<button class="destructive" name="confirmation" value="delete">Delete workspace</button>
 </form></section>
 {% endblock %}
