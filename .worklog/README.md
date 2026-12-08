@@ -14,8 +14,7 @@
 
 ### D1. Serve HTML with Axum, Askama and HTMX
 
-- **When:** 7 December 2026
-- **Area:** Architecture and interface
+- **When/Area:** 7 December 2026 — Architecture and interface
 - **Context:** We need a working browser demo on a short deadline while learning Rust.
 - **Options considered:** Axum with Askama templates and HTMX fragment updates, or Leptos.
 - **Choice:** Render the page and the gap preview on the server. Use HTMX to replace the preview after submission.
@@ -26,8 +25,7 @@
 
 ### D2. Author each goal's required skills
 
-- **When:** 7 December 2026
-- **Area:** Domain model
+- **When/Area:** 7 December 2026 — Domain model
 - **Context:** The official taxonomy identifies skills and parent categories. It supplies no goal definitions or prerequisite rules.
 - **Options considered:** Author an ordered set of required skill IDs per goal, or infer mandatory prerequisites from parent links.
 - **Choice:** For the initial FastAPI service goal, require Python (75) and FastAPI (430). Compute gaps against the supplied goal.
@@ -38,8 +36,7 @@
 
 ### D3. Use short-lived feature branches and scoped Conventional Commits
 
-- **When:** 7 December 2026
-- **Area:** Engineering tooling and Git history
+- **When/Area:** 7 December 2026 — Engineering tooling and Git history
 - **Context:** Increment 1 landed directly on main. Before Increment 2, the developer wanted a stable main and an explicit review and merge point for each increment.
 - **Options considered:** Continue committing directly on main, use short-lived branches from main, or introduce GitFlow with a permanent develop branch.
 - **Choice:** Use focused branches, scoped Conventional Commits and explicitly approved non-fast-forward merges. Keep the official decision trailers.
@@ -50,8 +47,7 @@
 
 ### D4. Maintain a private engineering handbook (retrospective)
 
-- **When:** Corrective entry recorded 7 December 2026 during the Increment 1 review follow-up.
-- **Area:** Agent workflow and learning
+- **When/Area:** Corrective entry recorded 7 December 2026 during the Increment 1 review follow-up. — Agent workflow and learning
 - **Context:** The developer wanted to independently explain and reproduce the code. Original implementation `7d63f85` added the handbook instruction. The decision was omitted from the worklog at the time and that commit has no Decision trailer.
 - **Options considered:** Session explanations alone, or a persistent private handbook maintained alongside each increment.
 - **Choice:** Maintain the handbook outside the submission repository with source walkthroughs, practice and verified commit references.
@@ -62,8 +58,7 @@
 
 ### D5. Persist the local workspace in SQLite with SQLx
 
-- **When:** 7 December 2026 (numbered hackathon day unconfirmed for D5–D7).
-- **Area:** Storage
+- **When/Area:** 7 December 2026 (numbered hackathon day unconfirmed for D5–D7). — Storage
 - **Context:** Profiles and edits must survive restarts without a database service.
 - **Options considered:** JSON snapshots, PostgreSQL, SQLite with migrations and a pool.
 - **Choice:** SQLite/SQLx, one goal on each profile, foreign-keyed skill memberships. Positive supplied IDs and negative custom IDs share one catalog.
@@ -74,8 +69,7 @@
 
 ### D6. Compare confirmed skills at four ordered levels
 
-- **When:** 7 December 2026.
-- **Area:** Domain
+- **When/Area:** 7 December 2026. — Domain
 - **Context:** Knowing a skill by name alone cannot identify an underqualified learner.
 - **Options considered:** Presence only, arbitrary numeric scores, four named ordered levels.
 - **Choice:** Compare Beginner through Expert by stable skill ID; classify each confirmed requirement as missing, insufficient or satisfied, in catalog name and ID order.
@@ -86,8 +80,7 @@
 
 ### D7. Discover candidates by traversing taxonomy ancestors
 
-- **When:** 7 December 2026.
-- **Area:** Graph discovery; extends D2.
+- **When/Area:** 7 December 2026. — Graph discovery; extends D2.
 - **Context:** OpenCode found that the preview only checked parent references.
 - **Options considered:** Infer compulsory prerequisites, include broad sibling suggestions, or offer ancestors with their source as evidence.
 - **Choice:** Walk parent chains from selected or confirmed official skills, deduplicate candidates and let learners accept or dismiss them. Gap analysis reads confirmed requirements only.
@@ -98,8 +91,7 @@
 
 ### D8. Order confirmed milestones with authored prerequisites
 
-- **When:** 7 December 2026.
-- **Area:** Learning path.
+- **When/Area:** 7 December 2026. — Learning path.
 - **Context:** Taxonomy parents suggest related skills. Learners control the confirmed requirements.
 - **Options considered:** Infer prerequisites from taxonomy parents or author explicit ordering rules.
 - **Choice:** Topologically sort confirmed requirements with a stable name and ID tie-break. Validate rule endpoints and cycles. Start with Python before FastAPI when both are confirmed.
@@ -110,8 +102,7 @@
 
 ### D9. Preserve study credit by profile, skill and level
 
-- **When:** 7 December 2026.
-- **Area:** Progress and replanning.
+- **When/Area:** 7 December 2026. — Progress and replanning.
 - **Context:** Editing a requirement can retire a milestone or raise its target.
 - **Options considered:** Persist path snapshots or recompute from current requirements and durable completion facts.
 - **Choice:** Store completions separately from self-assessed proficiency. Count only current requirements. Recheck targets and dependencies under a SQLite write reservation before recording new study.
@@ -122,8 +113,7 @@
 
 ### D10. Generate bounded advice for the current milestone
 
-- **When:** 7 December 2026.
-- **Area:** Provider integration and learner privacy.
+- **When/Area:** 7 December 2026. — Provider integration and learner privacy.
 - **Context:** The coach needs enough technical context to personalize practice while preserving learner control.
 - **Options considered:** Send full profile prose or project a bounded set of technical terms, skill levels and progress.
 - **Choice:** Use Reqwest with a typed Groq adapter, strict JSON Schema on the verified default model, local validation and deterministic guidance on failure. Extract technical vocabulary locally.
@@ -134,8 +124,7 @@
 
 ### D11. Recheck coaching against the current workspace
 
-- **When:** 7 December 2026.
-- **Area:** Consistency and interface.
+- **When/Area:** 7 December 2026. — Consistency and interface.
 - **Context:** Profiles, requirements and study credit can change across tabs while the provider is working.
 - **Options considered:** Store generated guidance with a revision, or generate on explicit request and compare fresh read snapshots.
 - **Choice:** Carry a local context stamp from the rendered form, check it before and after generation, and discard obsolete results. Keep advice transient.
@@ -146,8 +135,7 @@
 
 ### D12. Organize SkillVector around the learner’s next milestone
 
-- **When:** 8 December 2026.
-- **Area:** Product design and server-rendered interface.
+- **When/Area:** 8 December 2026. — Product design and server-rendered interface.
 - **Context:** Profiles, planning, coaching and skill editing shared a long page with little hierarchy.
 - **Options considered:** Client-side tabs, separate routes or linked sections in the existing workspace.
 - **Choice:** Use native anchors, a responsive path and coach pair, and a comparison table. Derive overview counts from the same read as the planner. Share the branded shell, CSS and SVG across full pages.
@@ -169,10 +157,10 @@
 
 - **When/Area:** 8 December 2026; profile lifecycle and data integrity.
 - **Context/Options:** Profiles accumulated with no removal path, and SQLite could reuse a deleted highest ID. Consider GET deletion, soft deletion, or confirmed POST deletion with ID retirement.
-- **Choice:** Show a GET confirmation page and delete only on POST with explicit confirmation and a freshness stamp. Cascade owned records through foreign keys; migration 0003 retires deleted IDs so old URLs cannot identify another learner.
-- **Why:** GET stays safe, stale tabs fail with 409, and shared skills survive. The floor table is an extra migration and cannot recover IDs deleted before it existed.
-- **Agent/Commits:** DeepSeek Flash completed the preserved route, migration and tests; the developer confirmed deletion as intended scope; `9d30531`.
-- **Looking back:** Tests cover GET safety, cancellation, wrong confirmation and stamp, missing profiles, cascade cleanup, other learners, shared skills, new IDs, and upgrade from a synthetic 0002 database. Orphaned custom skills remain because skills are shared.
+- **Choice:** Show a GET confirmation page and delete only on POST with explicit confirmation and a freshness stamp, checked and applied inside one `BEGIN IMMEDIATE` transaction. Cascade owned records through foreign keys; migration 0003 retires deleted IDs so old URLs cannot identify another learner.
+- **Why:** GET stays safe, stale tabs and concurrent edits fail with 409, and shared skills survive. The floor table is an extra migration and cannot recover IDs deleted before it existed.
+- **Agent/Commits:** DeepSeek Flash completed the preserved route, migration and tests; the developer confirmed deletion as intended scope; `9d30531`, `328b890` (transactional freshness).
+- **Looking back:** Tests cover GET safety, cancellation, wrong confirmation and stamp, edit-after-confirmation, missing profiles, cascade cleanup, other learners, shared skills, new IDs, and upgrade from a synthetic 0002 database. Orphaned custom skills remain because skills are shared.
 
 ### D15. Accept an optional coach focus
 
@@ -187,12 +175,10 @@
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.
 
-Increment 3 passed all 11 core browser scenarios, restart-persistence checks, accessibility verification, and independent OpenCode review. Review found no P0–P2 issues. Deferred P3 documentation issue: historical commit d5efddf carries D1 and D8 trailers, although its focus, labels, and prerequisite-status edits do not implement those decisions. The original trailers remain in history. This correction removes d5efddf from D1 and D8 implementation references without rewriting the commit.
-
-Increment 3 was independently reviewed by OpenCode and passed browser acceptance, restart-persistence, and accessibility verification. Review found no P0–P2 findings. The deferred P3 was inaccurate D1/D8 attribution in d5efddf trailers; those historical trailers remain unchanged, and the decision references above were corrected. Final response contract assertions were added in 35cd78b. Non-fast-forward merge into main: c4bc621 (parents f9c4335 and 35cd78b).
+Increment 3 passed all 11 core browser scenarios, restart-persistence and accessibility checks, and independent OpenCode review with no P0–P2 findings. The deferred P3 was inaccurate D1/D8 attribution in d5efddf: its focus, labels and prerequisite-status edits do not implement those decisions. Historical trailers and the commit remain unchanged; references were corrected without rewriting history. Final response contract assertions were added in 35cd78b. Non-fast-forward merge into main: c4bc621 (parents f9c4335 and 35cd78b).
 
 Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved with minor issues. Live Groq recovery, stale-tab and in-flight changes, keyboard focus, fallback and learner state protection passed. The original transient HTTP failure remains unexplained. The separate path panel may stay stale until reopening. Sampled advisory guidance included an invalid uvicorn command and omitted completed study context. Possible nested live-region announcements are deferred to UI polish. Final local gates passed formatting, compilation, strict Clippy, 29 Rust tests and four JavaScript tests.
 
 Increment 5: OpenCode approved with minor issues after an independent review. Unexpected editable-preview, deletion, migration and domain changes were found in the working tree; they were preserved in a local stash without being applied, dropped or completed. Previously reported Chromium acceptance covered the five core capabilities at four widths and approved with minor issues, but it could not establish the serving Git revision. OpenCode found no P0/P1 product defects and fixed the approved P3 contrast, coach-action, copy, terminology and metric-label items in `6d14fa7`. Final local gates passed formatting, locked compilation, strict Clippy, 31 Rust tests and six JavaScript tests. The human reported 14/14 manual browser checks passing against confirmed HEAD `2c4bd69` using an isolated temporary database, including 390px layout and 200% zoom. Human browser acceptance is separate from OpenCode's engineering verification. Screen-reader speech and cross-browser behavior remain unverified. The deferred standalone router-asset coupling, workspace deletion, editable preview and migrations remain out of scope. Non-fast-forward merge into main: `9cda954` (parents `3bb2b48` and `29b4676`).
 
-Increment 6: DeepSeek Flash recovered the preserved stash by message and commit, applied it without popping, resolved conflicts toward Increment 5, and kept the stash intact. OpenCode's prior independent review remains the engineering baseline. Final local gates passed formatting, locked compilation, strict Clippy, 36 Rust tests and seven JavaScript tests. Manual browser acceptance of the completed workflow remains pending.
+Increment 6: DeepSeek Flash recovered the preserved stash by message and commit, applied it without popping, resolved conflicts toward Increment 5, and kept the stash intact. OpenCode's prior independent review remains the engineering baseline. Final local gates passed formatting, locked compilation, strict Clippy, 36 Rust tests and seven JavaScript tests; the human reported broad manual browser testing passing, though not every individual criterion was explicitly verified.
