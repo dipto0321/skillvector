@@ -6,7 +6,7 @@
 |---|---|
 | Stack you built in | Rust, Tokio, Axum, Askama, HTMX, SQLite, SQLx |
 | Interface (API, CLI, UI, other) | Web UI |
-| Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent reviews of Increments 1–4) |
+| Coding agent(s) and model(s) | Codex (GPT-6); OpenCode (independent reviews of Increments 1–5) |
 | LLM used in the agent feature | Groq chat completions, default openai/gpt-oss-120b |
 | Extensions built, if any | None |
 
@@ -153,8 +153,8 @@
 - **Choice:** Use native anchors, a responsive path and coach pair, and a comparison table. Derive overview counts from the same read as the planner. Share the branded shell, CSS and SVG across full pages.
 - **Why:** Native navigation works without scripting and the existing HTMX swap boundaries stay meaningful. Keeping all sections available increases page length.
 - **Agent's role:** Developer specified the brand, learning workflow and constraints. Codex designed the identity, templates, responsive progression and verification.
-- **Commits:** `8a89edc` (shared brand, directory and preview), `f55df4f` (workspace and progress).
-- **Looking back:** Headless Chromium checked seven views at 390, 768, 1024 and 1440px. Mobile inspection exposed split words in the gap table. Automatic column sizing fixed the sample. Keyboard stale recovery, native preview and local fallback passed. Independent visual and assistive-technology acceptance remain open.
+- **Commits:** `8a89edc` (shared brand, directory and preview), `f55df4f` (workspace and progress), `6d14fa7` (review remediation: contrast, coach actions, copy, terminology and metric label).
+- **Looking back:** Headless Chromium checked seven views at 390, 768, 1024 and 1440px. Mobile inspection exposed split words in the gap table. Automatic column sizing fixed the sample. Keyboard stale recovery, native preview and local fallback passed. OpenCode's independent review found no P0/P1 product defects; it flagged the dirty worktree and P3 polish. ChatGPT Work browser acceptance approved with minor issues, but the serving Git revision was uncertain because unrelated changes were later present in the worktree. Those changes were isolated in a local stash. Commit `6d14fa7` addressed the approved polish. Manual browser acceptance remains pending.
 
 ## Anything else
 
@@ -165,3 +165,5 @@ Increment 3 passed all 11 core browser scenarios, restart-persistence checks, ac
 Increment 3 was independently reviewed by OpenCode and passed browser acceptance, restart-persistence, and accessibility verification. Review found no P0–P2 findings. The deferred P3 was inaccurate D1/D8 attribution in d5efddf trailers; those historical trailers remain unchanged, and the decision references above were corrected. Final response contract assertions were added in 35cd78b. Non-fast-forward merge into main: c4bc621 (parents f9c4335 and 35cd78b).
 
 Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved with minor issues. Live Groq recovery, stale-tab and in-flight changes, keyboard focus, fallback and learner state protection passed. The original transient HTTP failure remains unexplained. The separate path panel may stay stale until reopening. Sampled advisory guidance included an invalid uvicorn command and omitted completed study context. Possible nested live-region announcements are deferred to UI polish. Final local gates passed formatting, compilation, strict Clippy, 29 Rust tests and four JavaScript tests.
+
+Increment 5: OpenCode approved with minor issues after an independent review. Unexpected editable-preview, deletion, migration and domain changes were found in the working tree; they were preserved in a local stash without being applied, dropped or completed. Previously reported Chromium acceptance covered the five core capabilities at four widths and approved with minor issues, but it could not establish the serving Git revision. OpenCode found no P0/P1 product defects and fixed the approved P3 contrast, coach-action, copy, terminology and metric-label items in `6d14fa7`. Final local gates passed formatting, locked compilation, strict Clippy, 31 Rust tests and six JavaScript tests. Manual browser acceptance, screen-reader speech, cross-browser behavior and true 200% zoom remain open. The deferred router-asset coupling, workspace deletion, editable preview and migrations remain out of scope.
