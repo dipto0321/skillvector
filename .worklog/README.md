@@ -156,6 +156,33 @@
 - **Commits:** `8a89edc` (shared brand, directory and preview), `f55df4f` (workspace and progress), `6d14fa7` (review remediation: contrast, coach actions, copy, terminology and metric label).
 - **Looking back:** Headless Chromium checked seven views at 390, 768, 1024 and 1440px. Mobile inspection exposed split words in the gap table. Automatic column sizing fixed the sample. Keyboard stale recovery, native preview and local fallback passed. OpenCode's independent review found no P0/P1 product defects; it flagged the dirty worktree and P3 polish. Earlier ChatGPT Work browser acceptance approved with minor issues, but its serving Git revision was uncertain because unrelated changes were later present in the worktree. Those changes were isolated in a local stash. Commit `6d14fa7` addressed the approved polish. The human then reported 14/14 manual browser checks passing against confirmed HEAD `2c4bd69` with an isolated temporary database. That human acceptance is separate from OpenCode's engineering verification. Screen-reader speech and cross-browser behavior remain unverified.
 
+### D13. Edit quick gap drafts in the browser
+
+- **When/Area:** 8 December 2026; quick preview and validation.
+- **Context/Options:** The sample accepted only fixed checkboxes and could not compare levels. Persist rows, add learner management, or keep a transient validated draft.
+- **Choice:** Render known and required rows with catalog selects, validate IDs and levels, compare with the existing assessment, and return a fragment or full page for HTMX and native posts.
+- **Why:** The sample stays transient and explainable while reusing planner comparisons. A larger page is the trade-off.
+- **Agent/Commits:** DeepSeek Flash completed the preserved preview; the developer approved scope; `9018882`, `b98c4b5` (row labels).
+- **Looking back:** Tests cover valid and native drafts, duplicates, unknown skills, missing and bad levels, focus restoration, and old checkbox posts. Manual browser acceptance remains pending.
+
+### D14. Delete learner workspaces safely
+
+- **When/Area:** 8 December 2026; profile lifecycle and data integrity.
+- **Context/Options:** Profiles accumulated with no removal path, and SQLite could reuse a deleted highest ID. Consider GET deletion, soft deletion, or confirmed POST deletion with ID retirement.
+- **Choice:** Show a GET confirmation page and delete only on POST with explicit confirmation and a freshness stamp. Cascade owned records through foreign keys; migration 0003 retires deleted IDs so old URLs cannot identify another learner.
+- **Why:** GET stays safe, stale tabs fail with 409, and shared skills survive. The floor table is an extra migration and cannot recover IDs deleted before it existed.
+- **Agent/Commits:** DeepSeek Flash completed the preserved route, migration and tests; the developer confirmed deletion as intended scope; `9d30531`.
+- **Looking back:** Tests cover GET safety, cancellation, wrong confirmation and stamp, missing profiles, cascade cleanup, other learners, shared skills, new IDs, and upgrade from a synthetic 0002 database. Orphaned custom skills remain because skills are shared.
+
+### D15. Accept an optional coach focus
+
+- **When/Area:** 8 December 2026; AI coaching input.
+- **Context/Options:** Learners could only request general milestone guidance. Persist free text, use a fixed topic list, or accept a transient validated focus.
+- **Choice:** Accept an optional trimmed single-line focus up to 400 characters, reject control characters, send it as an untrusted topic preference, and retain it only in the response draft.
+- **Why:** It tailors practice without storing extra learner data. The provider and model are unchanged; local fallback cannot tailor the focus.
+- **Agent/Commits:** DeepSeek Flash retained and tested the preserved focus field; the developer confirmed it as intended scope; `9d30531`.
+- **Looking back:** Tests cover forwarding, empty omission, read-only state, overlong text and embedded control characters. Live prompt quality is not re-verified.
+
 ## Anything else
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.
@@ -167,3 +194,5 @@ Increment 3 was independently reviewed by OpenCode and passed browser acceptance
 Increment 4: OpenCode approved with no P0/P1/P2 findings and reported 28 Rust and four JavaScript tests passing. ChatGPT Work approved with minor issues. Live Groq recovery, stale-tab and in-flight changes, keyboard focus, fallback and learner state protection passed. The original transient HTTP failure remains unexplained. The separate path panel may stay stale until reopening. Sampled advisory guidance included an invalid uvicorn command and omitted completed study context. Possible nested live-region announcements are deferred to UI polish. Final local gates passed formatting, compilation, strict Clippy, 29 Rust tests and four JavaScript tests.
 
 Increment 5: OpenCode approved with minor issues after an independent review. Unexpected editable-preview, deletion, migration and domain changes were found in the working tree; they were preserved in a local stash without being applied, dropped or completed. Previously reported Chromium acceptance covered the five core capabilities at four widths and approved with minor issues, but it could not establish the serving Git revision. OpenCode found no P0/P1 product defects and fixed the approved P3 contrast, coach-action, copy, terminology and metric-label items in `6d14fa7`. Final local gates passed formatting, locked compilation, strict Clippy, 31 Rust tests and six JavaScript tests. The human reported 14/14 manual browser checks passing against confirmed HEAD `2c4bd69` using an isolated temporary database, including 390px layout and 200% zoom. Human browser acceptance is separate from OpenCode's engineering verification. Screen-reader speech and cross-browser behavior remain unverified. The deferred standalone router-asset coupling, workspace deletion, editable preview and migrations remain out of scope. Non-fast-forward merge into main: `9cda954` (parents `3bb2b48` and `29b4676`).
+
+Increment 6: DeepSeek Flash recovered the preserved stash by message and commit, applied it without popping, resolved conflicts toward Increment 5, and kept the stash intact. OpenCode's prior independent review remains the engineering baseline. Final local gates passed formatting, locked compilation, strict Clippy, 36 Rust tests and seven JavaScript tests. Manual browser acceptance of the completed workflow remains pending.
