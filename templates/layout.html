@@ -1,9 +1,25 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Skillpath · Learner workspace</title><script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
-<style>body{font:1rem/1.5 system-ui;margin:auto;max-width:56rem;padding:1rem;color:#192c35}section,fieldset{margin:1rem 0;padding:1rem;border:1px solid #ccd8dc}label{display:inline-block;margin:.25rem}input,select,textarea,button{font:inherit;max-width:100%}button{cursor:pointer}button[aria-disabled=true]{cursor:wait;opacity:.7}p[role=alert]{color:#941827}h2{font-size:1.25rem}</style></head>
-<body><nav><a href="/profiles">Learner profiles</a> · <a href="/">Quick gap preview</a></nav>
-<p role="alert" id="error"></p><main>{% block content %}{% endblock %}</main>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Learner workspace{% endblock %} · SkillVector</title>
+  <link rel="icon" href="/assets/vector.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/skillvector.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js"></script>
+</head>
+<body>
+<a class="skip" href="#main-content">Skip to content</a>
+<header class="topbar"><div class="shell bar-inner">
+  <a class="brand" href="/profiles"><img alt="" src="/assets/vector.svg" width="32" height="32">SkillVector</a>
+  <nav aria-label="Main navigation"><a href="/profiles" {% block profiles_nav %}{% endblock %}>Profiles</a><a href="/" {% block preview_nav %}{% endblock %}>Quick gap preview</a></nav>
+</div></header>
+<main id="main-content" class="shell" tabindex="-1">
+  <p role="alert" id="error"></p>
+  {% block content %}{% endblock %}
+</main>
+<footer class="shell"><span class="footer-brand">SkillVector</span>Give your skills direction.</footer>
+{% block feedback %}
 <script>
 document.body.addEventListener("htmx:beforeRequest",event=>{
   document.querySelector("#error").textContent="";
@@ -16,14 +32,29 @@ document.body.addEventListener("htmx:beforeRequest",event=>{
 });
 // Restore focus only when the swap removes the control the learner is using.
 const restoreCoachFocus=new WeakSet();
+const workspaceFocus=new WeakMap();
 document.body.addEventListener("htmx:beforeSwap",event=>{
   const {target, xhr, shouldSwap}=event.detail;
+  if(shouldSwap && target.id==="main-content" && target.contains(document.activeElement)) {
+    const active=document.activeElement;
+    const section=active.closest("section[id]");
+    workspaceFocus.set(xhr, {control: active.id, section: section?.id});
+  }
   if(shouldSwap && target.id==="coach-content" && target.contains(document.activeElement)) restoreCoachFocus.add(xhr);
 });
 document.body.addEventListener("htmx:afterSwap",event=>{
   if(restoreCoachFocus.delete(event.detail.xhr)) {
     (document.querySelector("#generate-coach") || document.querySelector("#coach-recover"))?.focus();
   }
+});
+document.body.addEventListener("htmx:afterSettle",event=>{
+  const remembered=workspaceFocus.get(event.detail.xhr);
+  if(!remembered) return;
+  workspaceFocus.delete(event.detail.xhr);
+  if(document.activeElement!==document.body) return;
+  const destination=document.getElementById(remembered.control) ||
+    document.getElementById(remembered.section || "") || document.getElementById("main-content");
+  destination.focus();
 });
 document.body.addEventListener("htmx:responseError",event=>{
   const xhr=event.detail.xhr;
@@ -37,4 +68,6 @@ document.body.addEventListener("htmx:afterRequest",event=>{
   }
 });
 for(const type of ["htmx:sendError","htmx:timeout"]) document.body.addEventListener(type,()=>document.querySelector("#error").textContent="Connection failed. Check your connection and retry.");
-</script></body></html>
+</script>
+{% endblock %}
+</body></html>

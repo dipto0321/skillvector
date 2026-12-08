@@ -25,6 +25,9 @@ async fn run(config_ok: bool) -> std::io::Result<()> {
     };
     let app = skillpath::router()?.merge(workspace);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
-    println!("Skillpath is running at http://{}", listener.local_addr()?);
+    println!(
+        "SkillVector is running at http://{}",
+        listener.local_addr()?
+    );
     axum::serve(listener, app).await
 }

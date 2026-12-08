@@ -266,7 +266,7 @@ async fn native_stale_post_returns_a_full_recovery_page() {
             .to_vec(),
     )
     .unwrap();
-    assert!(html.starts_with("<!doctype html>") && html.contains("<main>"));
+    assert!(html.starts_with("<!doctype html>") && html.contains("<main id=\"main-content\""));
     assert_stale(&html);
     assert!(html.contains(&format!("id=\"coach-recover\" href=\"/profiles/{id}\"")));
 }

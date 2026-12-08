@@ -1,4 +1,4 @@
-# Skillpath
+# SkillVector
 
 A local Rust learner workspace built with Axum, Askama, HTMX, Tokio, SQLx and SQLite. Run `cargo run --locked` with stable Rust and open <http://127.0.0.1:3000/profiles>. The original FastAPI gap preview is at `/`.
 

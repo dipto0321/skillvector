@@ -1,6 +1,26 @@
-{% extends "layout.html" %}{% block content %}
-<h1>Learner profiles</h1>
-{% if profiles.is_empty() %}<p>Create a profile to start your learning goal.</p>{% endif %}
-<ul>{% for learner in profiles %}<li><a href="/profiles/{{ learner.id }}">{{ learner.name }}</a> · {{ learner.goal_title }}</li>{% endfor %}</ul>
-<h2>Create a profile</h2><form method="post" action="/profiles">{% include "details.html" %}<button>Create workspace</button></form>
+{% extends "layout.html" %}
+{% block title %}Learner profiles{% endblock %}
+{% block profiles_nav %}aria-current="page"{% endblock %}
+{% block content %}
+<header class="intro"><p class="eyebrow">Give your skills direction.</p><h1>Learner profiles</h1>
+<p>Open a workspace to review skills, set a goal and follow a personalized learning path.</p></header>
+<div class="directory">
+<section aria-labelledby="directory-heading">
+  <div class="section-title"><h2 id="directory-heading">Your workspaces</h2><span class="count">{{ profiles.len() }}</span></div>
+  {% if profiles.is_empty() %}
+  <div class="empty"><img src="/assets/vector.svg" width="40" height="40" alt=""><h3>Your first workspace starts here</h3>
+  <p>Create a profile to map the skills you have to the goal you want to reach.</p><a href="#create-profile">Create a profile <span aria-hidden="true">→</span></a></div>
+  {% else %}
+  <ul class="directory-list">{% for learner in profiles %}
+    <li><a class="profile-link" href="/profiles/{{ learner.id }}">
+      <span class="avatar" aria-hidden="true">{{ learner.name.chars().next().unwrap_or('•') }}</span>
+      <span><strong>{{ learner.name }}</strong><span class="goal-line">{{ learner.goal_title }}</span>
+      <small>{{ learner.goal_type|capitalize }} goal · {{ learner.years }} years of experience</small></span>
+      <span class="open-link">Open workspace <span aria-hidden="true">↗</span></span>
+    </a></li>
+  {% endfor %}</ul>{% endif %}
+</section>
+<section class="panel create" id="create-profile"><h2>Create a profile</h2>
+<form method="post" action="/profiles">{% include "details.html" %}<button class="primary">Create workspace <span aria-hidden="true">→</span></button></form></section>
+</div>
 {% endblock %}

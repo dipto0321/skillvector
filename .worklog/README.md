@@ -144,6 +144,18 @@
 - **Commits:** `d9e15b3`, `f84856f` (browser acceptance remediation).
 - **Looking back:** Browser QA reported missing stale feedback and focus loss. HTMX now receives a dedicated fragment. Isolated Chrome with a synthetic provider verified Enter-key recovery for outdated tabs and edits during generation. Independent browser retest passed stale recovery and focus. Actual screen-reader announcements remain unverified.
 
+### D12. Organize SkillVector around the learner’s next milestone
+
+- **When:** 8 December 2026.
+- **Area:** Product design and server-rendered interface.
+- **Context:** Profiles, planning, coaching and skill editing shared a long page with little hierarchy.
+- **Options considered:** Client-side tabs, separate routes or linked sections in the existing workspace.
+- **Choice:** Use native anchors, a responsive path and coach pair, and a comparison table. Derive overview counts from the same read as the planner. Share the branded shell, CSS and SVG across full pages.
+- **Why:** Native navigation works without scripting and the existing HTMX swap boundaries stay meaningful. Keeping all sections available increases page length.
+- **Agent's role:** Developer specified the brand, learning workflow and constraints. Codex designed the identity, templates, responsive progression and verification.
+- **Commits:** Pending local verification.
+- **Looking back:** Headless Chromium checked seven views at 390, 768, 1024 and 1440px. Mobile inspection exposed split words in the gap table. Automatic column sizing fixed the sample. Keyboard stale recovery, native preview and local fallback passed. Independent visual and assistive-technology acceptance remain open.
+
 ## Anything else
 
 P1-1 implemented and verified on the Increment 2 branch. The HTTP workflow discovers Python from FastAPI, dismisses or confirms it, compares levels and removes the requirement. A graph test changes parent links and checks cycles, missing references and deduplication. A two-process restart check reopened the persisted goal. Human acceptance and OpenCode review passed. The taxonomy supplies categories, not prerequisite guarantees. Ancestor suggestions are explainable candidates and may omit useful skills outside that chain.

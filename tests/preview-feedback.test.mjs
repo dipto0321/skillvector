@@ -13,7 +13,7 @@ test("preview failures announce safe text and clear on retry", () => {
   for (const [type, status, message] of [
     ["htmx:responseError", 400, "Select skills from the displayed goal."],
     ["htmx:responseError", 500, "Could not display the preview. Please try again."],
-    ["htmx:sendError", 0, "Could not reach Skillpath. Check your connection and try again."],
+    ["htmx:sendError", 0, "Could not reach SkillVector. Check your connection and try again."],
     ["htmx:timeout", 0, "The preview request timed out. Please try again."],
   ]) {
     const event = new Event(type);

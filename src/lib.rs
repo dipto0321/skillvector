@@ -12,7 +12,7 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::{DefaultBodyLimit, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode, header},
     response::Html,
     routing::{get, post},
 };
@@ -47,6 +47,24 @@ fn router_for_goal(config: Goal) -> io::Result<Router> {
     });
     Ok(Router::new()
         .route("/", get(home))
+        .route(
+            "/assets/skillvector.css",
+            get(async || {
+                (
+                    [(header::CONTENT_TYPE, "text/css")],
+                    include_str!("../assets/skillvector.css"),
+                )
+            }),
+        )
+        .route(
+            "/assets/vector.svg",
+            get(async || {
+                (
+                    [(header::CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../assets/vector.svg"),
+                )
+            }),
+        )
         .route("/gaps/preview", post(preview))
         .layer(DefaultBodyLimit::max(4096))
         .with_state(goal))
@@ -61,6 +79,12 @@ struct Home<'a> {
 #[derive(Template)]
 #[template(path = "gaps.html")]
 struct Gaps<'a> {
+    missing: Vec<&'a Skill>,
+}
+
+#[derive(Template)]
+#[template(path = "preview_result.html")]
+struct PreviewResult<'a> {
     missing: Vec<&'a Skill>,
 }
 
@@ -81,6 +105,7 @@ async fn home(State(goal): State<Arc<PreviewGoal>>) -> WebResult {
 
 async fn preview(
     State(goal): State<Arc<PreviewGoal>>,
+    headers: HeaderMap,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> WebResult {
     let mut known = Vec::new();
@@ -97,9 +122,15 @@ async fn preview(
             known.push(id);
         }
     }
-    render(Gaps {
-        missing: missing_skills(&goal.required, &known),
-    })
+    let missing = missing_skills(&goal.required, &known);
+    if headers
+        .get("hx-request")
+        .is_some_and(|value| value == "true")
+    {
+        render(Gaps { missing })
+    } else {
+        render(PreviewResult { missing })
+    }
 }
 
 #[cfg(test)]

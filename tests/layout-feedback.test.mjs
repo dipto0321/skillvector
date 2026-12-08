@@ -81,3 +81,26 @@ test("coach restores focus to the new action or recovery link only for the activ
     assert.equal(active, wasFocused ? id : "outside");
   }
 });
+
+test("workspace edits restore the surviving control or its section without taking focus back", () => {
+  const layout = readFileSync(new URL("../templates/layout.html", import.meta.url), "utf8");
+  const listeners = new Map();
+  const body = { addEventListener: (name, handler) => listeners.set(name, handler) };
+  const section = { id: "requirements", focus: () => { document.activeElement = section; } };
+  const update = { id: "requirement-75-update", closest: () => section,
+    focus: () => { document.activeElement = update; } };
+  const elements = new Map([[section.id, section]]);
+  const document = { body, activeElement: update, getElementById: id => elements.get(id) };
+  runInNewContext(layout.match(/<script>([\s\S]*?)<\/script>/)[1], { document });
+  for (const [survives, moved] of [[true, false], [false, false], [true, true]]) {
+    document.activeElement = update;
+    const event = { detail: { target: {id: "main-content", contains: () => true}, xhr: {}, shouldSwap: true } };
+    listeners.get("htmx:beforeSwap")(event);
+    if (survives) elements.set(update.id, update);
+    else elements.delete(update.id);
+    const outside = {};
+    document.activeElement = moved ? outside : body;
+    listeners.get("htmx:afterSettle")(event);
+    assert.equal(document.activeElement, moved ? outside : survives ? update : section);
+  }
+});
