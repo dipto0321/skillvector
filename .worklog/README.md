@@ -184,7 +184,7 @@
 ### D18. Separate study completion from proficiency assessment
 - **When/Area/Context/Choice/Why:** Completing study looked like completing proficiency, offered no assessment path, and the map clipped content. Track study credit and proficiency separately; show Study completed only for study credit, offer Assess proficiency through the existing skills endpoint, and size the map from its columns and rows. No new persistence.
 - **Agent/Commits:** OpenCode/DeepSeek V4.1 Flash fixed the states, map and tests; `25680bf`.
-- **Looking back:** Browser HTMX checks changed metrics from 1/2 to 1/1 after assessment, with path, graph, gap table and coach synchronized. Tests cover study-only completion, below-target assessment, sufficient assessment, proficiency-only completion and deferred assessment.
+- **Looking back:** Browser HTMX checks changed metrics from 1/2 to 1/1 after assessment, with path, graph, gap table and coach synchronized. Tests cover study-only completion, below-target assessment, sufficient assessment, proficiency-only completion and deferred assessment. Non-fast-forward merge into main: `894f422` (parents `21fc776` and `1fafeea`).
 
 ## Anything else
 
