@@ -283,6 +283,9 @@ struct Panel {
     message: String,
     advice: Option<Guidance>,
     retry: bool,
+    completed: bool,
+    recovery: bool,
+    standalone: bool,
 }
 impl Panel {
     fn new(profile: &Profile, entries: &[Entry], path: &Plan<'_>) -> Self {
@@ -291,9 +294,10 @@ impl Panel {
             .iter()
             .find(|s| s.ready)
             .map(|s| format!("{} · {}", s.entry.name, s.target));
+        let completed = !path.steps.is_empty() && milestone.is_none();
         let message = if path.steps.is_empty() {
             "Confirm a requirement to get coaching."
-        } else if milestone.is_none() {
+        } else if completed {
             "All current milestones are cleared."
         } else {
             ""
@@ -305,9 +309,13 @@ impl Panel {
             message: message.into(),
             advice: None,
             retry: false,
+            completed,
+            recovery: false,
+            standalone: false,
         }
     }
-    fn response(self, fragment: bool) -> Result<Response, Error> {
+    fn response(mut self, fragment: bool) -> Result<Response, Error> {
+        self.standalone = !fragment;
         Ok((
             [(axum::http::header::CACHE_CONTROL, "no-store")],
             if fragment {
@@ -321,6 +329,8 @@ impl Panel {
 
     fn stale(mut self) -> Self {
         self.milestone = None;
+        self.completed = false;
+        self.recovery = true;
         self.message =
             "Your learning context changed. Reopen the workspace for the current milestone.".into();
         self

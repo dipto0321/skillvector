@@ -66,10 +66,16 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
     let edit = "/profiles/1/skills";
     let get = |url| request(&app, url, None);
     assert!(
+        get("/profiles")
+            .await
+            .1
+            .contains("adaptive learning path with personalized AI coaching")
+    );
+    assert!(
         get("/profiles/1?target=430")
             .await
             .1
-            .contains("Python is an ancestor of FastAPI")
+            .contains("Python is a broader skill behind FastAPI")
     );
     assert!(
         get("/profiles/1?q=FastAPI")
@@ -86,9 +92,9 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
     for (form, expected) in [
         (
             "skill=430&action=required&level=Beginner",
-            "Python is an ancestor of FastAPI",
+            "Python is a broader skill behind FastAPI",
         ),
-        ("skill=75&action=dismiss", "No new ancestors"),
+        ("skill=75&action=dismiss", "No broader skills to suggest"),
         (
             "skill=75&action=required&level=Intermediate",
             &gap_row("Python", "Unrecorded", "Intermediate", "Missing"),
@@ -362,7 +368,7 @@ async fn study_credit_survives_replanning_and_restart() {
     assert_eq!(count, 1);
     let page = request(&app, "/profiles/1", None).await.1;
     assert!(page.contains("<dt>Known skills</dt><dd>0</dd>"));
-    assert!(page.contains("<dt>Remaining skill gaps</dt><dd>2</dd>"));
+    assert!(page.contains("<dt>Proficiency gaps</dt><dd>2</dd>"));
     assert!(page.contains("value=\"1\" max=\"2\""));
     assert!(page.contains("Next study step: <strong>FastAPI"));
     assert!(page.contains(&gap_row("Python", "Unrecorded", "Intermediate", "Missing")));

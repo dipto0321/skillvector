@@ -8,7 +8,7 @@
   --canvas: #f7f8fc;
   --surface: #fff;
   --line: #dce1ea;
-  --control: #939fb1;
+  --control: #818da0;
   --success: #11644d;
   --warning: #90450d;
   --error: #a52b35;
@@ -55,7 +55,7 @@ p + p, h2 + p, h3 + p, h4 + p { margin-top: 8px; }
 .empty { text-align: center; background: #f0f1fa; padding: 44px 24px; border: 1px dashed #b8bed3; border-radius: var(--radius); }
 .empty img { margin-bottom: 12px; }
 .empty p { max-width: 38ch; margin-inline: auto; }
-.empty a, #coach-recover { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; font-weight: 600; font-size: .875rem; }
+.empty a, .coach-action { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; font-weight: 600; font-size: .875rem; }
 .compact { padding: 24px 16px; }
 .count, .badge { display: inline-block; border-radius: 100px; padding: 4px 10px; font-size: .75rem; line-height: 1.4; font-weight: 650; }
 .count, .avatar { background: var(--tint); color: var(--primary); }

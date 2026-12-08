@@ -56,16 +56,16 @@
 <section class="skill-group" tabindex="-1" id="discovery">
   <h3>Discover related skills</h3>
   <form class="row-form" method="get" action="/profiles/{{ profile.id }}#discovery">
-    <label>Explore a taxonomy skill
+    <label>Choose a skill to explore
       <select name="target">{% for entry in entries %}{% if entry.id > 0 %}<option value="{{ entry.id }}">{{ entry.name }}</option>{% endif %}{% endfor %}</select>
     </label>
-    <button>Discover ancestors</button>
+    <button>Discover related skills</button>
   </form>
-  {% if suggestions.is_empty() %}<p>No new ancestors to suggest. Explore another skill or confirm a requirement.</p>{% endif %}
+  {% if suggestions.is_empty() %}<p>No broader skills to suggest. Explore another skill or confirm a requirement.</p>{% endif %}
   {% for item in suggestions %}
   <form class="row-form" method="post" action="/profiles/{{ profile.id }}/skills"
         hx-post="/profiles/{{ profile.id }}/skills" hx-select="main" hx-target="main" hx-swap="outerHTML">
-    <p>{{ item.skill.name }} is an ancestor of {{ item.source }} in the taxonomy.</p>
+    <p>{{ item.skill.name }} is a broader skill behind {{ item.source }}.</p>
     <input type="hidden" name="skill" value="{{ item.skill.id }}">
     <label>Level <select aria-label="Suggested level for {{ item.skill.name }}" name="level">{% for value in Level::ALL %}<option>{{ value }}</option>{% endfor %}</select></label>
     <button name="action" value="required">Accept {{ item.skill.name }}</button>

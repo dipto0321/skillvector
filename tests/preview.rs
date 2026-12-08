@@ -41,6 +41,8 @@ async fn home_connects_the_goal_form_to_the_fragment() {
         "id=\"preview\"",
         "id=\"preview-form\"",
         "id=\"preview-error\" role=\"alert\"",
+        "adaptive learning path",
+        "personalized AI coaching",
         "value=\"75\"",
         "value=\"430\"",
     ] {

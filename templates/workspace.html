@@ -4,7 +4,7 @@
 <header class="intro" id="overview"><p class="eyebrow">Learner workspace</p><h1>{{ profile.name }}’s workspace</h1>
 <p class="goal-title">{{ profile.goal_title }}</p><p class="meta"><span>{{ profile.goal_type|capitalize }} goal</span> · {{ profile.years }} years of experience</p></header>
 {% if saved && changed.is_none() %}<p role="status" class="notice">Changes saved.</p>{% endif %}
-<dl class="metrics"><div><dt>Known skills</dt><dd>{{ known_count }}</dd></div><div><dt>Remaining skill gaps</dt><dd>{{ gap_count }}</dd></div><div><dt>Milestones cleared</dt><dd>{{ path.cleared }} <small>/ {{ path.steps.len() }}</small></dd></div></dl>
+<dl class="metrics"><div><dt>Known skills</dt><dd>{{ known_count }}</dd></div><div><dt>Proficiency gaps</dt><dd>{{ gap_count }}</dd></div><div><dt>Milestones cleared</dt><dd>{{ path.cleared }} <small>/ {{ path.steps.len() }}</small></dd></div></dl>
 <nav class="sections" aria-label="Workspace sections"><a href="#overview">Overview</a><a href="#path">Learning path</a><a href="#coach">AI Coach</a><a href="#skills">Skills and requirements</a></nav>
 <div class="journey">{% include "path.html" %}{% include "coach.html" %}</div>
 <section id="skills" tabindex="-1"><header class="section-title"><h2>Skills and requirements</h2></header>

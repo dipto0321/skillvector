@@ -13,5 +13,7 @@
 <p>Get a study strategy, exercises and completion criteria based on your skills and progress. Guidance uses Groq when available.</p>
 <button id="generate-coach">{% if coach.retry %}Retry AI guidance{% else %}Generate AI guidance{% endif %}</button>
 </form>{% endif %}
-<a id="coach-recover" href="/profiles/{{ coach.id }}">Reopen current workspace</a>
+{% if coach.recovery %}<a class="coach-action" id="coach-recover" href="/profiles/{{ coach.id }}">Reopen current workspace</a>
+{% else if coach.standalone %}<a class="coach-action" id="coach-return" href="/profiles/{{ coach.id }}">Back to this workspace</a>
+{% else if coach.completed %}<a class="coach-action" id="coach-review" href="#skills">Review your recorded proficiency</a>{% endif %}
 </div>
