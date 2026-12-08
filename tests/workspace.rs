@@ -44,6 +44,12 @@ async fn request(
         message,
     )
 }
+fn gap_row(skill: &str, current: &str, target: &str, status: &str) -> String {
+    format!(
+        r#"<tr><th scope="row">{skill}</th><td>{current}</td><td>{target}</td><td><span class="badge {status}">{status}</span></td></tr>"#
+    )
+}
+
 const PROFILE: &str =
     "name=Sample&years=5&summary=API+work&goal_title=Build+an+API&goal_type=project";
 
@@ -85,18 +91,24 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
         ("skill=75&action=dismiss", "No new ancestors"),
         (
             "skill=75&action=required&level=Intermediate",
-            "Python · Missing",
+            &gap_row("Python", "Unrecorded", "Intermediate", "Missing"),
         ),
         (
             "skill=75&action=known&level=Beginner",
-            "Python · Insufficient",
+            &gap_row("Python", "Beginner", "Intermediate", "Insufficient"),
         ),
         (
             "skill=75&action=known&level=Intermediate",
-            "Python · Satisfied",
+            &gap_row("Python", "Intermediate", "Intermediate", "Satisfied"),
         ),
-        ("skill=75&action=remove-known", "Python · Missing"),
-        ("skill=75&action=required&level=Expert", "target Expert"),
+        (
+            "skill=75&action=remove-known",
+            &gap_row("Python", "Unrecorded", "Intermediate", "Missing"),
+        ),
+        (
+            "skill=75&action=required&level=Expert",
+            &gap_row("Python", "Unrecorded", "Expert", "Missing"),
+        ),
     ] {
         assert_eq!(
             request(&app, edit, Some(form)).await.0,
@@ -110,7 +122,7 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
             .0,
         StatusCode::SEE_OTHER
     );
-    assert!(!get(work).await.1.contains("Python · Missing"));
+    assert!(!get(work).await.1.contains("<th scope=\"row\">Python</th>"));
     assert_eq!(
         request(
             &app,
@@ -141,8 +153,8 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
         "Backend",
         "Service design",
         "value=\"7\"",
-        "Demo DSL · Missing · target Advanced",
-        "FastAPI · Missing",
+        &gap_row("Demo DSL", "Unrecorded", "Advanced", "Missing"),
+        &gap_row("FastAPI", "Unrecorded", "Beginner", "Missing"),
     ] {
         assert!(page.contains(expected), "{expected}");
     }
@@ -251,9 +263,21 @@ async fn membership_edits_are_unique_ordered_and_scoped_to_one_learner() {
         );
     }
     let page = request(&app, "/profiles/1", None).await.1;
-    let report = page.split_once("<h2>Gap analysis</h2>").unwrap().1;
-    assert_eq!(report.matches("<li>").count(), 2);
-    assert!(report.find("FastAPI · Missing").unwrap() < report.find("Python · Satisfied").unwrap());
+    let report = page
+        .split_once("<tbody>")
+        .unwrap()
+        .1
+        .split_once("</tbody>")
+        .unwrap()
+        .0;
+    assert_eq!(report.matches("<tr>").count(), 2);
+    let fastapi = report
+        .find(&gap_row("FastAPI", "Unrecorded", "Expert", "Missing"))
+        .unwrap();
+    let python = report
+        .find(&gap_row("Python", "Expert", "Advanced", "Satisfied"))
+        .unwrap();
+    assert!(fastapi < python);
     assert!(
         request(&app, "/profiles/2", None)
             .await
@@ -284,7 +308,12 @@ async fn membership_edits_are_unique_ordered_and_scoped_to_one_learner() {
         request(&app, "/profiles/1", None)
             .await
             .1
-            .contains("Example tool · Insufficient")
+            .contains(&gap_row(
+                "Example tool",
+                "Beginner",
+                "Advanced",
+                "Insufficient"
+            ))
     );
 }
 
@@ -332,8 +361,11 @@ async fn study_credit_survives_replanning_and_restart() {
         .unwrap();
     assert_eq!(count, 1);
     let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains("<dt>Known skills</dt><dd>0</dd>"));
+    assert!(page.contains("<dt>Remaining skill gaps</dt><dd>2</dd>"));
+    assert!(page.contains("value=\"1\" max=\"2\""));
     assert!(page.contains("Next study step: <strong>FastAPI"));
-    assert!(page.contains("Python · Missing"));
+    assert!(page.contains(&gap_row("Python", "Unrecorded", "Intermediate", "Missing")));
     assert!(page.contains("Prerequisite satisfied: Python · Intermediate."));
     for (url, form, status) in [
         (edit, "skill=75&action=required&level=Advanced", 303),

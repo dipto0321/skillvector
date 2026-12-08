@@ -140,8 +140,8 @@ struct Workspace<'a> {
     coach: Panel,
     path: Plan<'a>,
     changed: Option<&'a Entry>,
-    has_known: bool,
-    has_required: bool,
+    known_count: usize,
+    gap_count: usize,
     profile: Profile,
     entries: &'a [Entry],
     matches: Vec<&'a Entry>,
@@ -177,8 +177,15 @@ async fn show(
             .iter()
             .find(|entry| Some(entry.id) == filter.changed),
         path,
-        has_known: entries.iter().any(|entry| entry.known.is_some()),
-        has_required: entries.iter().any(|entry| entry.required.is_some()),
+        known_count: entries.iter().filter(|entry| entry.known.is_some()).count(),
+        gap_count: entries
+            .iter()
+            .filter(|entry| {
+                entry.required.is_some_and(|target| {
+                    entry.assessment(&target) != crate::analysis::Assessment::Satisfied
+                })
+            })
+            .count(),
         profile,
         matches,
         suggestions: suggestions(&entries, filter.target),

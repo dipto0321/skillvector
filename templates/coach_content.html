@@ -1,8 +1,8 @@
 <div id="coach-content">
-{% if let Some(milestone) = coach.milestone %}<h3>{{ milestone }}</h3>{% endif %}
+{% if let Some(milestone) = coach.milestone %}<div class="target"><p class="eyebrow">Current learning target</p><h3>{{ milestone }}</h3></div>{% endif %}
 <p role="status" id="coach-status">{{ coach.message }}</p>
-{% if let Some(advice) = coach.advice %}<div id="coach-advice">
-<h4>Learning strategy</h4><p>{{ advice.strategy }}</p><p>{{ advice.rationale }}</p>
+{% if let Some(advice) = coach.advice %}<div id="coach-advice" class="{% if coach.retry %}local{% else %}generated{% endif %}">
+<h4>Learning strategy</h4><p>{{ advice.strategy }}</p><h4>Why this approach</h4><p>{{ advice.rationale }}</p>
 <h4>Learning objectives</h4><ul>{% for item in advice.objectives %}<li>{{ item }}</li>{% endfor %}</ul>
 <h4>Practical exercises</h4><ol>{% for item in advice.exercises %}<li>{{ item }}</li>{% endfor %}</ol>
 <h4>Completion criteria</h4><ul>{% for item in advice.criteria %}<li>{{ item }}</li>{% endfor %}</ul>
@@ -10,7 +10,7 @@
 {% if coach.milestone.is_some() %}
 <form id="coach-form" method="post" action="/profiles/{{ coach.id }}/coach" hx-post="/profiles/{{ coach.id }}/coach" hx-target="#coach-content" hx-swap="outerHTML" hx-sync="this:drop">
 <input type="hidden" name="stamp" value="{{ coach.stamp }}">
-<p>Generate advice with Groq using technical topics, skill levels and current progress.</p>
+<p>Get a study strategy, exercises and completion criteria based on your skills and progress. Guidance uses Groq when available.</p>
 <button id="generate-coach">{% if coach.retry %}Retry AI guidance{% else %}Generate AI guidance{% endif %}</button>
 </form>{% endif %}
 <a id="coach-recover" href="/profiles/{{ coach.id }}">Reopen current workspace</a>

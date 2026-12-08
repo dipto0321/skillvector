@@ -1,22 +1,23 @@
-<section aria-labelledby="path-heading">
-<h2 id="path-heading">Learning path</h2>
-<div role="status">
+<section class="panel path" id="path" tabindex="-1" aria-labelledby="path-heading">
+<div class="section-title"><svg class="section-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17v-5a2 2 0 0 1 2-2h9m-4-4 4 4-4 4"/><circle cx="5" cy="19" r="2"/></svg><h2 id="path-heading">Learning path</h2></div>
+
 {% if let Some(entry) = changed %}
-{% if let Some(target) = entry.required %}<p>Updated path for {{ entry.name }}: target {{ target }}, proficiency {{ entry.assessment(*target) }}.{% if let Some(level) = entry.studied %} Study credit retained through {{ level }}.{% endif %}</p>
-{% else %}<p>{{ entry.name }} is outside the current path.</p>{% endif %}
+{% if let Some(target) = entry.required %}<p role="status" class="notice">Updated path for {{ entry.name }}: target {{ target }}, proficiency {{ entry.assessment(*target) }}.{% if let Some(level) = entry.studied %} Study credit retained through {{ level }}.{% endif %}</p>
+{% else %}<p role="status" class="notice">{{ entry.name }} is outside the current path.</p>{% endif %}
 {% endif %}
-{% if path.steps.is_empty() %}<p>Confirm a requirement to start your learning path.</p>
+{% if path.steps.is_empty() %}<div class="empty compact"><img src="/assets/vector.svg" width="32" height="32" alt=""><h3>Plan your first milestone</h3><p>Confirm a requirement to start your learning path.</p><a href="#catalog">Browse the skill catalog →</a></div>
 {% else %}
-<p>{{ path.cleared }} of {{ path.steps.len() }} current milestones cleared through study or self-assessed proficiency.</p>
+<progress aria-label="Milestones cleared" value="{{ path.cleared }}" max="{{ path.steps.len() }}"></progress>
+<p class="progress-copy">{{ path.cleared }} of {{ path.steps.len() }} current milestones cleared through study or self-assessed proficiency.</p>
 {% if let Some(name) = path.next %}<p>Next study step: <strong>{{ name }}</strong></p>
-{% else %}<p>All current milestones are cleared. Review your self-assessed levels below.</p>{% endif %}
+{% else %}<p class="notice">All current milestones are cleared. <a href="#skills">Review your self-assessed levels</a>.</p>{% endif %}
 {% endif %}
-</div>
 {% if !path.steps.is_empty() %}
-<p>Prerequisites come first. Independent steps follow catalog name and skill ID order.</p>
-<ol>
+<ol class="timeline">
 {% for step in path.steps %}
-<li><strong>{{ step.entry.name }} · {{ step.target }}</strong>
+<li class="{% if step.cleared %}cleared{% else if step.ready %}ready{% else %}blocked{% endif %}">
+<div class="step-title"><h3>{{ step.entry.name }}</h3><span class="badge">{% if step.cleared %}Cleared{% else if step.ready %}Ready to study{% else %}Blocked{% endif %}</span></div>
+<p class="step-target">Target · {{ step.target }}</p>
 {% if let Some(current) = step.entry.known %}
 {% if *current >= step.target %}<p>Proficiency satisfied at {{ current }}.</p>
 {% else %}<p>Upgrade needed from {{ current }} to {{ step.target }}.</p>{% endif %}
@@ -30,7 +31,7 @@
 {% else if !step.cleared %}<p>Waiting for prerequisite study or proficiency.</p>{% endif %}</li>
 {% endfor %}
 </ol>
-<p>Completing study records practice. Update your skill level separately when you can demonstrate it.</p>
+<p class="footnote">Completing study records practice. Update your skill level separately when you can demonstrate it.</p>
 {% endif %}
 {% for entry in entries %}{% if entry.required.is_none() %}{% if let Some(level) = entry.studied %}<p>Retained study outside the current path: {{ entry.name }} through {{ level }}.</p>{% endif %}{% endif %}{% endfor %}
 </section>
