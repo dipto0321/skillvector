@@ -165,6 +165,12 @@ progress::-webkit-progress-value { background: var(--primary); border-radius: 99
 .step-target { margin-top: 8px; color: var(--text-secondary); font-size: 13px; }
 .timeline p { margin-top: 4px; color: var(--text-secondary); font-size: 13px; }
 .step-note, .step-dependency { color: var(--text-muted) !important; }
+.step-study { color: var(--success) !important; font-weight: 600; }
+.assess-block { margin-top: 12px; padding: 12px; background: var(--surface-muted); border-radius: var(--radius-md); }
+.step-assess-copy { margin-bottom: 8px; color: var(--text-secondary) !important; }
+.assess-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.assess-form label { flex: 1 1 10rem; }
+.assess-form button { margin-bottom: 0; }
 .timeline form { margin-top: 12px; }
 .footnote { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
 
@@ -232,7 +238,7 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 .preview-cta p { max-width: 60ch; margin-bottom: 16px; }
 
 .relationship-panel { margin-bottom: 24px; }
-.relationship-map { position: relative; width: 680px; max-width: 100%; height: var(--map-height); min-height: 120px; margin: 16px auto; overflow: hidden; background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.relationship-map { position: relative; width: var(--map-width, 680px); max-width: 100%; height: var(--map-height); min-height: 156px; margin: 16px auto; overflow: hidden; background: var(--surface-muted); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .relationship-edges { position: absolute; inset: 0; width: 100%; height: 100%; }
 .relationship-edges path { fill: none; stroke-width: 2; }
 .relationship-edges .prerequisite { stroke: var(--primary); }
@@ -240,12 +246,12 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 #arrow-prerequisite path { fill: var(--primary); }
 #arrow-taxonomy path { fill: var(--text-muted); }
 .relationship-nodes { position: absolute; inset: 0; padding: 0; margin: 0; list-style: none; }
-.relationship-node { position: absolute; left: var(--x); top: var(--y); width: 196px; min-height: 88px; padding: 10px; display: grid; align-content: start; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.relationship-node { position: absolute; left: var(--x); top: var(--y); width: 196px; min-height: 112px; padding: 10px; display: grid; align-content: start; gap: 4px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
 .relationship-node.status-Satisfied { border-left-color: var(--success); }
 .relationship-node.status-Insufficient { border-left-color: var(--warning); }
 .relationship-node.status-Missing { border-left-color: var(--danger); }
 .relationship-node-head { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
-.relationship-node-head strong { color: var(--text-primary); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.relationship-node-head strong { display: -webkit-box; overflow: hidden; color: var(--text-primary); font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .relationship-levels, .relationship-note { color: var(--text-muted); font-size: 11px; line-height: 1.35; }
 .relationship-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .relationship-meta .badge { min-height: 20px; padding: 1px 6px; font-size: 10px; }
@@ -296,6 +302,7 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
   .sections { gap: 0; }
   .sections a { padding: 8px 9px; }
   .relationship-map { width: auto; height: auto; padding: 8px; }
+  .relationship-node { min-height: 0; }
   .relationship-edges { display: none; }
   .relationship-nodes { position: static; display: grid; gap: 8px; }
   .relationship-node { position: static; width: auto; min-height: 0; }

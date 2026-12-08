@@ -30,14 +30,14 @@
 {% else if comparisons.is_empty() %}<p role="status">No target skills yet. Add a target requirement to see your gaps.</p>
 {% else %}
 <div class="gap-summary">
-  <div><span class="gap-summary-value">{{ satisfied }}</span><span class="gap-summary-label">Satisfied</span></div>
-  <div><span class="gap-summary-value">{{ insufficient }}</span><span class="gap-summary-label">Insufficient</span></div>
-  <div><span class="gap-summary-value">{{ missing }}</span><span class="gap-summary-label">Missing</span></div>
+  <div><span class="gap-summary-value">{{ satisfied }}</span><span class="gap-summary-label">Target met</span></div>
+  <div><span class="gap-summary-value">{{ insufficient }}</span><span class="gap-summary-label">Below target</span></div>
+  <div><span class="gap-summary-value">{{ missing }}</span><span class="gap-summary-label">Not assessed</span></div>
 </div>
 <p class="sr-only" role="status">Compared {{ comparisons.len() }} target requirements.</p>
 <div class="table-scroll">
 <table><thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Required</th><th scope="col">Status</th></tr></thead><tbody>
-{% for item in comparisons %}<tr><th scope="row">{{ item.name }}</th><td>{% if let Some(current) = item.current %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ item.required }}</td><td><span class="badge {{ item.status }}">{{ item.status }}</span></td></tr>{% endfor %}
+{% for item in comparisons %}<tr><th scope="row">{{ item.name }}</th><td>{% if let Some(current) = item.current %}{{ current }}{% else %}Not assessed{% endif %}</td><td>{{ item.required }}</td><td><span class="badge {{ item.status }}">{{ item.status.label() }}</span></td></tr>{% endfor %}
 </tbody></table>
 </div>
 {% endif %}

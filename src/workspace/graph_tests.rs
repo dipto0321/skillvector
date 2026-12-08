@@ -68,7 +68,7 @@ fn study_credit_does_not_become_recorded_proficiency() {
     assert_eq!(node.status, Assessment::Insufficient);
     assert_eq!(node.milestone_class, "cleared");
     assert_eq!(node.studied, Some(Level::Intermediate));
-    assert!(map.text[0].contains("Study: Intermediate"));
+    assert!(map.text[0].contains("Study completed at Intermediate"));
 }
 
 #[test]

@@ -27,7 +27,7 @@
         <caption class="sr-only">Proficiency against confirmed target skills</caption>
         <thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Target</th><th scope="col">Status</th></tr></thead>
         <tbody>
-        {% for entry in entries %}{% if let Some(target) = entry.required %}<tr><th scope="row">{{ entry.name }}</th><td>{% if let Some(current) = entry.known %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ target }}</td><td><span class="badge {{ entry.assessment(*target) }}">{{ entry.assessment(*target) }}</span></td></tr>{% endif %}{% endfor %}
+        {% for entry in entries %}{% if let Some(target) = entry.required %}<tr><th scope="row">{{ entry.name }}</th><td>{% if let Some(current) = entry.known %}{{ current }}{% else %}Not assessed{% endif %}</td><td>{{ target }}</td><td><span class="badge {{ entry.assessment(*target) }}">{{ entry.assessment(*target).label() }}</span></td></tr>{% endif %}{% endfor %}
         </tbody>
       </table>
     </div>

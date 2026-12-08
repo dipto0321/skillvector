@@ -45,8 +45,19 @@ async fn request(
     )
 }
 fn gap_row(skill: &str, current: &str, target: &str, status: &str) -> String {
+    let current = if current == "Unrecorded" {
+        "Not assessed"
+    } else {
+        current
+    };
+    let label = match status {
+        "Missing" => "Not assessed",
+        "Insufficient" => "Below target",
+        "Satisfied" => "Target met",
+        other => other,
+    };
     format!(
-        r#"<tr><th scope="row">{skill}</th><td>{current}</td><td>{target}</td><td><span class="badge {status}">{status}</span></td></tr>"#
+        r#"<tr><th scope="row">{skill}</th><td>{current}</td><td>{target}</td><td><span class="badge {status}">{label}</span></td></tr>"#
     )
 }
 
@@ -127,7 +138,7 @@ async fn saved_workspace_discovers_real_ancestors_and_survives_restart() {
         "marker-end=\"url(#arrow-taxonomy)\"",
         "milestone-ready",
         "milestone-blocked",
-        ">Missing<",
+        ">Not assessed<",
         "Text version of the skill map",
         "Requires Python at",
         "Related skill: Python.",
@@ -399,8 +410,48 @@ async fn study_credit_survives_replanning_and_restart() {
     assert!(page.contains(&gap_row("Python", "Unrecorded", "Intermediate", "Missing")));
     assert!(page.contains("Requires Python at Intermediate · met."));
     assert!(page.contains("milestone-cleared"));
-    assert!(page.contains("Study: Intermediate"));
+    assert!(page.contains("Study completed."));
+    assert!(page.contains("Assess proficiency"));
+    assert!(page.contains("You can do this later."));
+    assert!(page.contains("Study completed."));
     assert!(page.contains("relationship-node status-"));
+
+    assert_eq!(
+        request(&app, edit, Some("skill=75&action=known&level=Beginner"))
+            .await
+            .0,
+        303
+    );
+    let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains(&gap_row(
+        "Python",
+        "Beginner",
+        "Intermediate",
+        "Insufficient"
+    )));
+    assert!(page.contains("Below target: Beginner now; Intermediate needed."));
+    assert!(page.contains("Study completed."));
+    assert!(page.contains("Assess proficiency"));
+    assert!(page.contains("relationship-node status-Insufficient"));
+
+    assert_eq!(
+        request(&app, edit, Some("skill=75&action=known&level=Intermediate"))
+            .await
+            .0,
+        303
+    );
+    let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains("<dt>Known skills</dt><dd>1</dd>"));
+    assert!(page.contains(&gap_row(
+        "Python",
+        "Intermediate",
+        "Intermediate",
+        "Satisfied"
+    )));
+    assert!(page.contains("relationship-node status-Satisfied"));
+    assert!(page.contains("Study completed."));
+    assert!(page.contains("FastAPI · Beginner"));
+    assert!(!page.contains("Assess proficiency"));
     for (url, form, status) in [
         (edit, "skill=75&action=required&level=Advanced", 303),
         (complete, python, 409),
@@ -694,4 +745,26 @@ async fn migration_0003_upgrades_a_legacy_database_and_retires_deleted_ids() {
     .await;
     assert_eq!(status, 303);
     assert_eq!(location, "/profiles/7?saved=true");
+}
+
+#[tokio::test]
+async fn existing_proficiency_does_not_imply_completed_study() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = skillpath::storage::open(&dir.path().join("proficiency-only.db"))
+        .await
+        .unwrap();
+    let app = skillpath::workspace_routes(pool);
+    request(&app, "/profiles", Some(PROFILE)).await;
+    for form in [
+        "skill=75&action=required&level=Intermediate",
+        "skill=75&action=known&level=Intermediate",
+    ] {
+        assert_eq!(request(&app, "/profiles/1/skills", Some(form)).await.0, 303);
+    }
+    let page = request(&app, "/profiles/1", None).await.1;
+    assert!(page.contains("Target met at Intermediate."));
+    assert!(page.contains("Target met through your recorded proficiency."));
+    assert!(page.contains("relationship-node status-Satisfied"));
+    assert!(!page.contains("Study completed."));
+    assert!(!page.contains("Assess proficiency"));
 }

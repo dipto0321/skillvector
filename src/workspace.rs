@@ -159,6 +159,7 @@ struct RelationshipNode<'a> {
     milestone: &'static str,
     milestone_class: &'static str,
     studied: Option<Level>,
+    study_complete: bool,
     broader: Option<&'a str>,
 }
 struct RelationshipEdge {
@@ -167,18 +168,19 @@ struct RelationshipEdge {
     description: String,
 }
 struct RelationshipMap<'a> {
+    width: i32,
+    height: i32,
     nodes: Vec<RelationshipNode<'a>>,
     edges: Vec<RelationshipEdge>,
     text: Vec<String>,
     omitted: usize,
-    height: i32,
 }
 
 fn prerequisite_edge(sx: i32, sy: i32, tx: i32, ty: i32, from: &str, to: &str) -> RelationshipEdge {
     let (start, end) = if tx > sx {
-        ((sx + 196, sy + 44), (tx, ty + 44))
+        ((sx + 196, sy + 56), (tx, ty + 56))
     } else {
-        ((sx + 98, sy + 88), (tx + 98, ty))
+        ((sx + 98, sy + 112), (tx + 98, ty))
     };
     let mx = (start.0 + end.0) / 2;
     RelationshipEdge {
@@ -233,7 +235,7 @@ fn relationship_map<'a>(entries: &'a [Entry], path: &Plan<'a>) -> RelationshipMa
         let row = rows[column];
         rows[column] += 1;
         let x = 24 + column as i32 * 212;
-        let y = 24 + row as i32 * 96;
+        let y = 24 + row as i32 * 124;
         positions.insert(step.entry.name.as_str(), (x, y));
         let (milestone, milestone_class) = if step.cleared {
             ("Complete", "cleared")
@@ -257,11 +259,12 @@ fn relationship_map<'a>(entries: &'a [Entry], path: &Plan<'a>) -> RelationshipMa
             milestone,
             milestone_class,
             studied: step.entry.studied,
+            study_complete: step.study_complete,
             broader,
         });
     }
 
-    let height = (rows.iter().copied().max().unwrap_or(0) as i32 * 96 + 32).max(120);
+    let height = (rows.iter().copied().max().unwrap_or(0) as i32 * 124 + 32).max(156);
     let mut edges = Vec::new();
     for step in path.steps.iter().take(8) {
         let Some(&(sx, sy)) = positions.get(step.entry.name.as_str()) else {
@@ -316,7 +319,11 @@ fn relationship_map<'a>(entries: &'a [Entry], path: &Plan<'a>) -> RelationshipMa
             }
         );
         if let Some(studied) = step.entry.studied {
-            line.push_str(&format!(" Study: {studied}."));
+            if step.study_complete {
+                line.push_str(&format!(" Study completed at {studied}."));
+            } else {
+                line.push_str(&format!(" Study: {studied}."));
+            }
         }
         if let Some(parent) = step
             .entry
@@ -334,12 +341,15 @@ fn relationship_map<'a>(entries: &'a [Entry], path: &Plan<'a>) -> RelationshipMa
         text.push(line);
     }
 
+    let width = (nodes.iter().map(|node| node.x + 196).max().unwrap_or(220) + 24).max(344);
+
     RelationshipMap {
+        width,
+        height,
         omitted: path.steps.len().saturating_sub(nodes.len()),
         nodes,
         edges,
         text,
-        height,
     }
 }
 

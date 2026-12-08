@@ -103,11 +103,11 @@ async fn editable_preview_compares_levels_and_preserves_draft_natively() {
     for expected in [
         "id=\"analyze-gaps\"",
         "Your skill gap analysis",
-        "<span class=\"gap-summary-value\">0</span><span class=\"gap-summary-label\">Satisfied</span>",
-        "<span class=\"gap-summary-value\">1</span><span class=\"gap-summary-label\">Insufficient</span>",
-        "<span class=\"gap-summary-value\">1</span><span class=\"gap-summary-label\">Missing</span>",
-        "<tr><th scope=\"row\">Python</th><td>Beginner</td><td>Intermediate</td><td><span class=\"badge Insufficient\">Insufficient</span></td></tr>",
-        "<tr><th scope=\"row\">FastAPI</th><td>Unrecorded</td><td>Beginner</td><td><span class=\"badge Missing\">Missing</span></td></tr>",
+        "<span class=\"gap-summary-value\">0</span><span class=\"gap-summary-label\">Target met</span>",
+        "<span class=\"gap-summary-value\">1</span><span class=\"gap-summary-label\">Below target</span>",
+        "<span class=\"gap-summary-value\">1</span><span class=\"gap-summary-label\">Not assessed</span>",
+        "<tr><th scope=\"row\">Python</th><td>Beginner</td><td>Intermediate</td><td><span class=\"badge Insufficient\">Below target</span></td></tr>",
+        "<tr><th scope=\"row\">FastAPI</th><td>Not assessed</td><td>Beginner</td><td><span class=\"badge Missing\">Not assessed</span></td></tr>",
     ] {
         assert!(fragment.contains(expected), "missing {expected}");
     }

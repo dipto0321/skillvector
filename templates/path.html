@@ -26,12 +26,24 @@
 </div>
 <p class="step-target">Target: {{ step.target }}</p>
 {% if let Some(current) = step.entry.known %}
-{% if *current >= step.target %}<p>You’re at {{ current }} — target met.</p>
-{% else %}<p>You’re at {{ current }}; {{ step.target }} needed.</p>{% endif %}
-{% else %}<p>Not recorded yet.</p>{% endif %}
-{% if let Some(level) = step.entry.studied %}<p class="step-note">Study complete through {{ level }}.</p>{% endif %}
+{% if *current >= step.target %}<p>Target met at {{ current }}.</p>
+{% else %}<p>Below target: {{ current }} now; {{ step.target }} needed.</p>{% endif %}
+{% else %}<p>Not assessed.</p>{% endif %}
+{% if step.study_complete %}<p class="step-study">Study completed.</p>
+{% else if step.proficiency_met %}<p class="step-note">Target met through your recorded proficiency.</p>{% endif %}
 {% for dependency in step.dependencies %}<p class="step-dependency">Requires {{ dependency.name }} at {{ dependency.target }}{% if dependency.cleared %} · met{% endif %}.</p>{% endfor %}
-{% if step.ready %}
+{% if step.study_complete && !step.proficiency_met %}
+<div class="assess-block">
+<p class="step-assess-copy">Study is complete. Record your current proficiency to close the gap.</p>
+<form class="assess-form" method="post" action="/profiles/{{ profile.id }}/skills" hx-post="/profiles/{{ profile.id }}/skills" hx-select="main" hx-target="main" hx-swap="outerHTML">
+<input type="hidden" name="skill" value="{{ step.entry.id }}"><input type="hidden" name="action" value="known">
+{% let assessed = step.entry.known.unwrap_or(Level::Beginner) %}
+<label>Your level<select name="level" aria-label="Assess proficiency for {{ step.entry.name }}">{% for value in Level::ALL %}<option {% if value == assessed %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+<button class="secondary">Assess proficiency</button>
+</form>
+<p class="step-note">You can do this later.</p>
+</div>
+{% else if step.ready %}
 <form method="post" action="/profiles/{{ profile.id }}/complete" hx-post="/profiles/{{ profile.id }}/complete" hx-select="main" hx-target="main" hx-swap="outerHTML">
 <input type="hidden" name="skill" value="{{ step.entry.id }}"><input type="hidden" name="level" value="{{ step.target }}">
 <button class="primary" aria-label="Mark {{ step.entry.name }} {{ step.target }} study complete">Complete study</button></form>
