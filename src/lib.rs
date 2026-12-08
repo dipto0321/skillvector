@@ -2,6 +2,7 @@ mod analysis;
 mod coach;
 mod domain;
 mod planning;
+mod preview;
 mod workspace;
 pub use workspace::{configured_routes as configured_workspace_routes, routes as workspace_routes};
 pub mod storage;
@@ -17,10 +18,12 @@ use axum::{
     routing::{get, post},
 };
 use domain::{FASTAPI, Goal, Skill, load_catalog, missing_skills};
+use preview::{Draft, Editor, Selection};
 
 struct PreviewGoal {
     title: &'static str,
     required: Vec<Skill>,
+    catalog: Vec<Skill>,
 }
 
 pub fn router() -> io::Result<Router> {
@@ -28,22 +31,29 @@ pub fn router() -> io::Result<Router> {
 }
 
 fn router_for_goal(config: Goal) -> io::Result<Router> {
-    let mut catalog = load_catalog(include_str!("../data/skills.json"))?;
+    let catalog = load_catalog(include_str!("../data/skills.json"))?;
     let required = config
         .required
         .iter()
         .map(|id| {
-            catalog.remove(id).ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    format!("duplicate or missing goal skill {id}"),
-                )
-            })
+            catalog
+                .get(id)
+                .filter(|_| config.required.iter().filter(|other| *other == id).count() == 1)
+                .cloned()
+                .ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!("duplicate or missing goal skill {id}"),
+                    )
+                })
         })
         .collect::<io::Result<_>>()?;
+    let mut catalog: Vec<_> = catalog.into_values().collect();
+    catalog.sort_by_cached_key(|skill| skill.name.to_lowercase());
     let goal = Arc::new(PreviewGoal {
         title: config.title,
         required,
+        catalog,
     });
     Ok(Router::new()
         .route("/", get(home))
@@ -66,14 +76,14 @@ fn router_for_goal(config: Goal) -> io::Result<Router> {
             }),
         )
         .route("/gaps/preview", post(preview))
-        .layer(DefaultBodyLimit::max(4096))
+        .layer(DefaultBodyLimit::max(16384))
         .with_state(goal))
 }
 
 #[derive(Template)]
 #[template(path = "home.html")]
 struct Home<'a> {
-    goal: &'a PreviewGoal,
+    editor: Editor<'a>,
 }
 
 #[derive(Template)]
@@ -100,7 +110,20 @@ fn render(template: impl Template) -> WebResult {
 }
 
 async fn home(State(goal): State<Arc<PreviewGoal>>) -> WebResult {
-    render(Home { goal: &goal })
+    let draft = Draft {
+        known: Vec::new(),
+        required: goal
+            .required
+            .iter()
+            .map(|skill| Selection {
+                id: skill.id,
+                level: analysis::Level::Intermediate,
+            })
+            .collect(),
+    };
+    render(Home {
+        editor: Editor::new(&goal, draft),
+    })
 }
 
 async fn preview(
@@ -108,6 +131,19 @@ async fn preview(
     headers: HeaderMap,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> WebResult {
+    if fields.iter().any(|(key, _)| key == "editable") {
+        let draft = Draft::parse(&fields, &goal)?;
+        let editor = Editor::new(&goal, draft);
+        return if headers
+            .get("hx-request")
+            .is_some_and(|value| value == "true")
+        {
+            render(editor)
+        } else {
+            render(Home { editor })
+        };
+    }
+    // Older open pages submit only checked IDs against the original sample.
     let mut known = Vec::new();
     for (field, value) in fields {
         let invalid = (

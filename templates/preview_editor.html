@@ -1,0 +1,24 @@
+<input type="hidden" name="editable" value="1">
+<div class="preview-grid">
+{% let sections = [("Current skills","k","kl",&draft.known),("Target requirements","r","rl",&draft.required)] %}
+{% for (heading, key, level_key, rows) in sections %}
+<section class="panel"><h2>{{ heading }}</h2>
+{% for row in rows %}
+  {% let selected = row.id.to_owned() %}{% let level = row.level.to_owned() %}{% let index = loop.index %}
+  {% include "preview_row.html" %}
+{% endfor %}
+{% let selected = 0 %}{% let level = Level::Beginner.to_owned() %}{% let index = rows.len() + 1 %}
+{% include "preview_row.html" %}
+</section>
+{% endfor %}
+</div>
+<p class="footnote">Choose a skill in an empty row to add it, or select “Remove skill” in an existing row. Recalculate to apply your changes.</p>
+<button id="recalculate-preview" type="submit">Recalculate gaps</button>
+<section class="panel gap-analysis" aria-labelledby="comparison-title">
+<h2 id="comparison-title">Skill gaps</h2>
+{% if comparisons.is_empty() %}<p role="status">Add a target requirement to calculate skill gaps.</p>
+{% else %}<p role="status">Compared {{ comparisons.len() }} target requirements.</p>
+<table><thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Required</th><th scope="col">Status</th></tr></thead><tbody>
+{% for item in comparisons %}<tr><th scope="row">{{ item.name }}</th><td>{% if let Some(current) = item.current %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ item.required }}</td><td><span class="badge {{ item.status }}">{{ item.status }}</span></td></tr>{% endfor %}
+</tbody></table>{% endif %}
+</section>

@@ -62,11 +62,15 @@ impl fmt::Display for Assessment {
 }
 impl Entry {
     pub fn assessment(&self, target: &Level) -> Assessment {
-        match self.known {
-            None => Assessment::Missing,
-            Some(current) if current < *target => Assessment::Insufficient,
-            Some(_) => Assessment::Satisfied,
-        }
+        assess(self.known, *target)
+    }
+}
+
+pub(crate) fn assess(current: Option<Level>, target: Level) -> Assessment {
+    match current {
+        None => Assessment::Missing,
+        Some(current) if current < target => Assessment::Insufficient,
+        Some(_) => Assessment::Satisfied,
     }
 }
 

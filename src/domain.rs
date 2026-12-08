@@ -2,7 +2,7 @@ use std::{collections::HashMap, io};
 
 use serde::Deserialize;
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(crate) struct Skill {
     pub id: u32,
     pub name: String,

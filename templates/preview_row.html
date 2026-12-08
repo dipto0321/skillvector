@@ -1,0 +1,10 @@
+<div class="row-form">
+<label>{% if selected == 0 %}Add skill{% else %}Skill{% endif %}
+<select name="{{ key }}" aria-label="{{ heading }} skill {{ index }}">
+<option value="">{% if selected == 0 %}Choose a skill{% else %}Remove skill{% endif %}</option>
+{% for skill in goal.catalog %}<option value="{{ skill.id }}"{% if skill.id == selected %} selected{% endif %}>{{ skill.name }}</option>{% endfor %}
+</select></label>
+<label>Level<select name="{{ level_key }}" aria-label="{{ heading }} level {{ index }}">
+{% for value in Level::ALL %}<option{% if value == level %} selected{% endif %}>{{ value }}</option>{% endfor %}
+</select></label>
+</div>
