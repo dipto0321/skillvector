@@ -16,15 +16,51 @@ pub(super) struct Draft {
 type Invalid = (StatusCode, &'static str);
 const INVALID: Invalid = (
     StatusCode::BAD_REQUEST,
-    "Choose valid skills and levels. Use each skill once per list.",
+    "Choose a valid, unique skill and level for each row.",
 );
+
+pub(super) enum Action {
+    Analyze,
+    AddKnown,
+    AddTarget,
+    RemoveKnown(usize),
+    RemoveTarget(usize),
+}
+impl Action {
+    pub fn parse(fields: &[(String, String)]) -> Result<Self, Invalid> {
+        let mut values = fields
+            .iter()
+            .filter(|(key, _)| key == "action")
+            .map(|(_, value)| value.as_str());
+        let value = values.next().unwrap_or("analyze");
+        if values.next().is_some() {
+            return Err(INVALID);
+        }
+        match value {
+            "analyze" => Ok(Self::Analyze),
+            "add-known" => Ok(Self::AddKnown),
+            "add-target" => Ok(Self::AddTarget),
+            other => {
+                let (kind, index) = other.rsplit_once(':').ok_or(INVALID)?;
+                let index = index.parse().map_err(|_| INVALID)?;
+                match kind {
+                    "remove-known" => Ok(Self::RemoveKnown(index)),
+                    "remove-target" => Ok(Self::RemoveTarget(index)),
+                    _ => Err(INVALID),
+                }
+            }
+        }
+    }
+}
 
 impl Draft {
     pub fn parse(fields: &[(String, String)], goal: &PreviewGoal) -> Result<Self, Invalid> {
-        if fields
-            .iter()
-            .any(|(key, _)| !matches!(key.as_str(), "editable" | "k" | "kl" | "r" | "rl"))
-        {
+        if fields.iter().any(|(key, _)| {
+            !matches!(
+                key.as_str(),
+                "editable" | "action" | "k" | "kl" | "r" | "rl"
+            )
+        }) {
             return Err(INVALID);
         }
         let rows = |ids: &str, levels: &str| -> Result<Vec<Selection>, Invalid> {
@@ -37,6 +73,7 @@ impl Draft {
                     .find(|l| l.to_string() == *name)
                     .ok_or(INVALID)?;
                 if id.is_empty() {
+                    rows.push(Selection { id: 0, level });
                     continue;
                 }
                 let id = id.parse().map_err(|_| INVALID)?;
@@ -72,12 +109,18 @@ pub(super) struct Editor<'a> {
     pub goal: &'a PreviewGoal,
     draft: Draft,
     comparisons: Vec<Comparison<'a>>,
+    satisfied: usize,
+    insufficient: usize,
+    missing: usize,
+    pub analyzed: bool,
+    pub stale: bool,
 }
 impl<'a> Editor<'a> {
     pub fn new(goal: &'a PreviewGoal, draft: Draft) -> Self {
-        let comparisons = draft
+        let comparisons: Vec<Comparison<'a>> = draft
             .required
             .iter()
+            .filter(|row| row.id != 0)
             .filter_map(|row| {
                 let skill = goal.catalog.iter().find(|skill| skill.id == row.id)?;
                 let current = draft.known.iter().find(|k| k.id == row.id).map(|k| k.level);
@@ -89,10 +132,33 @@ impl<'a> Editor<'a> {
                 })
             })
             .collect();
+        let satisfied = comparisons
+            .iter()
+            .filter(|item| item.status == Assessment::Satisfied)
+            .count();
+        let insufficient = comparisons
+            .iter()
+            .filter(|item| item.status == Assessment::Insufficient)
+            .count();
+        let missing = comparisons
+            .iter()
+            .filter(|item| item.status == Assessment::Missing)
+            .count();
         Self {
             goal,
             draft,
             comparisons,
+            satisfied,
+            insufficient,
+            missing,
+            analyzed: false,
+            stale: false,
         }
+    }
+
+    pub fn with_analysis(mut self, analyzed: bool, stale: bool) -> Self {
+        self.analyzed = analyzed;
+        self.stale = stale;
+        self
     }
 }

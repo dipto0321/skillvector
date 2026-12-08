@@ -1,24 +1,45 @@
 <input type="hidden" name="editable" value="1">
+<div class="preview-editor" data-preview-editor>
 <div class="preview-grid">
-{% let sections = [("Current skills","k","kl",&draft.known),("Target requirements","r","rl",&draft.required)] %}
-{% for (heading, key, level_key, rows) in sections %}
-<section class="panel"><h2>{{ heading }}</h2>
-{% for row in rows %}
-  {% let selected = row.id.to_owned() %}{% let level = row.level.to_owned() %}{% let index = loop.index %}
-  {% include "preview_row.html" %}
-{% endfor %}
-{% let selected = 0 %}{% let level = Level::Beginner.to_owned() %}{% let index = rows.len() + 1 %}
-{% include "preview_row.html" %}
+{% let sections = [("known",true,"Current skills","Add current skill","k","kl",&draft.known),("required",false,"Target requirements","Add target skill","r","rl",&draft.required)] %}
+{% for (kind, is_known, heading, add_label, key, level_key, rows) in sections %}
+<section class="panel preview-section" data-preview-list="{{ kind }}">
+  <div class="preview-section-head">
+    <div><h2>{{ heading }}</h2><p class="preview-section-copy">{% if is_known %}What you already know{% else %}What you want to learn{% endif %}</p></div>
+    <button type="submit" class="secondary" name="action" value="add-{{ kind }}" data-preview-add="{{ kind }}" aria-label="{% if is_known %}Add current skill{% else %}Add target skill{% endif %}">{{ add_label }}</button>
+  </div>
+  <div class="preview-rows" data-preview-rows>
+  {% for row in rows %}
+    {% let selected = row.id.to_owned() %}{% let level = row.level.to_owned() %}{% let index = loop.index %}{% let row_index = loop.index0 %}
+    {% include "preview_row.html" %}
+  {% endfor %}
+  </div>
+  {% if is_known %}<p class="preview-empty" data-preview-empty{% if !rows.is_empty() %} hidden{% endif %}>No current skills yet.</p>{% else %}<p class="preview-empty" data-preview-empty{% if !rows.is_empty() %} hidden{% endif %}>No target requirements yet.</p>{% endif %}
 </section>
 {% endfor %}
 </div>
-<p class="footnote">Choose a skill in an empty row to add it, or select “Remove skill” in an existing row. Recalculate to apply your changes.</p>
-<button id="recalculate-preview" type="submit">Recalculate gaps</button>
-<section class="panel gap-analysis" aria-labelledby="comparison-title">
-<h2 id="comparison-title">Skill gaps</h2>
-{% if comparisons.is_empty() %}<p role="status">Add a target requirement to calculate skill gaps.</p>
-{% else %}<p role="status">Compared {{ comparisons.len() }} target requirements.</p>
+<template id="preview-row-known">{% let kind="known" %}{% let heading="Current skills" %}{% let key="k" %}{% let level_key="kl" %}{% let selected=0 %}{% let level=Level::Beginner.to_owned() %}{% let index=0 %}{% let row_index=0 %}{% include "preview_row.html" %}</template>
+<template id="preview-row-required">{% let kind="required" %}{% let heading="Target requirements" %}{% let key="r" %}{% let level_key="rl" %}{% let selected=0 %}{% let level=Level::Beginner.to_owned() %}{% let index=0 %}{% let row_index=0 %}{% include "preview_row.html" %}</template>
+<div class="preview-toolbar">
+  <p id="preview-status" class="preview-status{% if stale %} stale{% endif %}" role="status">{% if stale %}Your skills have changed. Analyze again to update the results.{% else if !analyzed %}Changes not analyzed yet{% endif %}</p>
+  <button id="analyze-gaps" class="primary" type="submit" name="action" value="analyze">Analyze skill gaps</button>
+</div>
+<section class="panel gap-analysis" data-preview-results aria-labelledby="comparison-title">
+<h2 id="comparison-title">Your skill gap analysis</h2>
+{% if !analyzed %}<p class="preview-hint">Analyze skill gaps to see your results.</p>
+{% else if comparisons.is_empty() %}<p role="status">No target skills yet. Add a target requirement to see your gaps.</p>
+{% else %}
+<div class="gap-summary">
+  <div><span class="gap-summary-value">{{ satisfied }}</span><span class="gap-summary-label">Satisfied</span></div>
+  <div><span class="gap-summary-value">{{ insufficient }}</span><span class="gap-summary-label">Insufficient</span></div>
+  <div><span class="gap-summary-value">{{ missing }}</span><span class="gap-summary-label">Missing</span></div>
+</div>
+<p class="sr-only" role="status">Compared {{ comparisons.len() }} target requirements.</p>
+<div class="table-scroll">
 <table><thead><tr><th scope="col">Skill</th><th scope="col">Current</th><th scope="col">Required</th><th scope="col">Status</th></tr></thead><tbody>
 {% for item in comparisons %}<tr><th scope="row">{{ item.name }}</th><td>{% if let Some(current) = item.current %}{{ current }}{% else %}Unrecorded{% endif %}</td><td>{{ item.required }}</td><td><span class="badge {{ item.status }}">{{ item.status }}</span></td></tr>{% endfor %}
-</tbody></table>{% endif %}
+</tbody></table>
+</div>
+{% endif %}
 </section>
+</div>

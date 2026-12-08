@@ -14,14 +14,13 @@ use axum::{
     Form, Router,
     extract::{DefaultBodyLimit, State},
     http::{HeaderMap, StatusCode, header},
-    response::Html,
+    response::{Html, Redirect},
     routing::{get, post},
 };
 use domain::{FASTAPI, Goal, Skill, load_catalog, missing_skills};
-use preview::{Draft, Editor, Selection};
+use preview::{Action, Draft, Editor, Selection};
 
 struct PreviewGoal {
-    title: &'static str,
     required: Vec<Skill>,
     catalog: Vec<Skill>,
 }
@@ -50,13 +49,10 @@ fn router_for_goal(config: Goal) -> io::Result<Router> {
         .collect::<io::Result<_>>()?;
     let mut catalog: Vec<_> = catalog.into_values().collect();
     catalog.sort_by_cached_key(|skill| skill.name.to_lowercase());
-    let goal = Arc::new(PreviewGoal {
-        title: config.title,
-        required,
-        catalog,
-    });
+    let goal = Arc::new(PreviewGoal { required, catalog });
     Ok(Router::new()
-        .route("/", get(home))
+        .route("/", get(|| async { Redirect::to("/profiles") }))
+        .route("/preview", get(home))
         .route(
             "/assets/skillvector.css",
             get(async || {
@@ -131,9 +127,47 @@ async fn preview(
     headers: HeaderMap,
     Form(fields): Form<Vec<(String, String)>>,
 ) -> WebResult {
+    let action = Action::parse(&fields)?;
     if fields.iter().any(|(key, _)| key == "editable") {
-        let draft = Draft::parse(&fields, &goal)?;
-        let editor = Editor::new(&goal, draft);
+        let mut draft = Draft::parse(&fields, &goal)?;
+        let (analyzed, stale) = match action {
+            Action::Analyze => (true, false),
+            Action::AddKnown => {
+                draft.known.push(Selection {
+                    id: 0,
+                    level: analysis::Level::Beginner,
+                });
+                (false, true)
+            }
+            Action::AddTarget => {
+                draft.required.push(Selection {
+                    id: 0,
+                    level: analysis::Level::Beginner,
+                });
+                (false, true)
+            }
+            Action::RemoveKnown(index) => {
+                if index >= draft.known.len() {
+                    return Err((
+                        StatusCode::BAD_REQUEST,
+                        "Choose a valid, unique skill and level for each row.",
+                    ));
+                }
+                draft.known.remove(index);
+                (false, true)
+            }
+            Action::RemoveTarget(index) => {
+                if index >= draft.required.len() {
+                    return Err((
+                        StatusCode::BAD_REQUEST,
+                        "Choose a valid, unique skill and level for each row.",
+                    ));
+                }
+                draft.required.remove(index);
+                (false, true)
+            }
+        };
+        let editor = Editor::new(&goal, draft).with_analysis(analyzed, stale);
         return if headers
             .get("hx-request")
             .is_some_and(|value| value == "true")

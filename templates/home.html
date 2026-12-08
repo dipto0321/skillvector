@@ -1,34 +1,110 @@
 {% extends "layout.html" %}
-{% block title %}Quick gap preview{% endblock %}
+{% block title %}Explore your skill gaps{% endblock %}
 {% block preview_nav %}aria-current="page"{% endblock %}
 {% block content %}
-<header class="intro"><p class="eyebrow">Quick gap preview</p><h1>{{ editor.goal.title }}</h1>
-<p>Discover your skill gaps, build an adaptive learning path, and get personalized AI coaching. Adjust the sample below or <a href="/profiles">create your own learner workspace</a>.</p></header>
+<header class="intro">
+  <h1>Explore your skill gaps</h1>
+  <p>Compare what you know with the skills you want to develop. No learner workspace required.</p>
+</header>
 <form id="preview-form" method="post" action="/gaps/preview" hx-post="/gaps/preview" hx-target="#preview">
   <p id="preview-error" role="alert"></p>
   <div id="preview" aria-live="polite">{{ editor|safe }}</div>
 </form>
+<section class="panel preview-cta">
+  <h2>Ready to start learning?</h2>
+  <p>Turn these gaps into a personalized plan with progress tracking and AI guidance.</p>
+  <a class="primary button-link" href="/profiles#create-profile">Create learner workspace</a>
+</section>
 {% endblock %}
 {% block feedback %}
   <script>
     const form = document.getElementById("preview-form");
     const feedback = document.getElementById("preview-error");
+    const preview = document.getElementById("preview");
+    const showError = message => { feedback.textContent = message; };
+    const markStale = () => {
+      const status = document.getElementById("preview-status");
+      if (!status) return;
+      status.textContent = "Your skills have changed. Analyze again to update the results.";
+      status.classList.remove("fresh");
+      status.classList.add("stale");
+      const results = document.querySelector("[data-preview-results]");
+      if (results) results.dataset.stale = "true";
+    };
+    const reindex = section => {
+      const kind = section.dataset.previewList;
+      const heading = kind === "known" ? "Current skills" : "Target requirements";
+      const rows = [...section.querySelectorAll("[data-preview-row]")];
+      rows.forEach((row, index) => {
+        row.querySelector("[data-preview-remove]").value = `remove-${kind}:${index}`;
+        row.querySelector("[data-preview-skill]").setAttribute("aria-label", `${heading} row ${index + 1} skill`);
+        row.querySelector("[data-preview-level]").setAttribute("aria-label", `${heading} row ${index + 1} level`);
+      });
+      const empty = section.querySelector("[data-preview-empty]");
+      if (empty) empty.hidden = rows.length > 0;
+    };
+    const enforceUnique = select => {
+      if (!select.value) return true;
+      const section = select.closest("[data-preview-list]");
+      const duplicate = [...section.querySelectorAll("[data-preview-skill]")]
+        .some(other => other !== select && other.value === select.value);
+      if (!duplicate) return true;
+      select.value = "";
+      showError("Choose each skill only once.");
+      select.focus();
+      return false;
+    };
     form.addEventListener("htmx:beforeRequest", () => {
       feedback.textContent = "";
     });
     form.addEventListener("htmx:afterSwap", () => {
-      document.getElementById("recalculate-preview")?.focus();
+      document.getElementById("analyze-gaps")?.focus();
     });
+    if (preview) {
+      preview.addEventListener("click", event => {
+        const add = event.target.closest("[data-preview-add]");
+        if (add) {
+          event.preventDefault();
+          const kind = add.dataset.previewAdd;
+          const section = add.closest("[data-preview-list]");
+          const rows = section.querySelector("[data-preview-rows]");
+          const template = document.getElementById(`preview-row-${kind}`);
+          if (!template) return;
+          rows.append(template.content.cloneNode(true));
+          reindex(section);
+          markStale();
+          rows.lastElementChild?.querySelector("select")?.focus();
+          return;
+        }
+        const remove = event.target.closest("[data-preview-remove]");
+        if (remove) {
+          event.preventDefault();
+          const row = remove.closest("[data-preview-row]");
+          const section = row.closest("[data-preview-list]");
+          row.remove();
+          reindex(section);
+          markStale();
+          section.querySelector("[data-preview-add]")?.focus();
+        }
+      });
+      preview.addEventListener("change", event => {
+        if (!event.target.matches("[data-preview-skill]")) return;
+        if (enforceUnique(event.target)) markStale();
+      });
+      preview.addEventListener("input", event => {
+        if (event.target.matches("[data-preview-level]")) markStale();
+      });
+    }
     form.addEventListener("htmx:responseError", (event) => {
       feedback.textContent = event.detail.xhr.status === 400
-        ? "Choose valid skills and levels. Use each skill once per list."
-        : "Could not display the preview. Please try again.";
+        ? "Check each row and choose each skill only once."
+        : "We couldn’t update your results. Try again.";
     });
     form.addEventListener("htmx:sendError", () => {
-      feedback.textContent = "Could not reach SkillVector. Check your connection and try again.";
+      feedback.textContent = "Can’t reach SkillVector. Check your connection and try again.";
     });
     form.addEventListener("htmx:timeout", () => {
-      feedback.textContent = "The preview request timed out. Please try again.";
+      feedback.textContent = "This is taking too long. Try again.";
     });
   </script>
 {% endblock %}

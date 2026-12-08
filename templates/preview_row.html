@@ -1,10 +1,14 @@
-<div class="row-form">
-<label>{% if selected == 0 %}Add skill{% else %}Skill{% endif %}
-<select name="{{ key }}" aria-label="{{ heading }} row {{ index }} skill">
-<option value="">{% if selected == 0 %}Choose a skill{% else %}Remove skill{% endif %}</option>
-{% for skill in goal.catalog %}<option value="{{ skill.id }}"{% if skill.id == selected %} selected{% endif %}>{{ skill.name }}</option>{% endfor %}
-</select></label>
-<label>Level<select name="{{ level_key }}" aria-label="{{ heading }} row {{ index }} level">
-{% for value in Level::ALL %}<option{% if value == level %} selected{% endif %}>{{ value }}</option>{% endfor %}
-</select></label>
+<div class="preview-row" data-preview-row>
+  <label>Skill
+    <select name="{{ key }}" data-preview-skill aria-label="{{ heading }} row {{ index }} skill">
+      <option value="">Select a skill</option>
+      {% for skill in goal.catalog %}<option value="{{ skill.id }}"{% if skill.id == selected %} selected{% endif %}>{{ skill.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Level
+    <select name="{{ level_key }}" data-preview-level aria-label="{{ heading }} row {{ index }} level">
+      {% for value in Level::ALL %}<option{% if value == level %} selected{% endif %}>{{ value }}</option>{% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="remove" name="action" value="remove-{{ kind }}:{{ row_index }}" data-preview-remove aria-label="Remove skill from {{ heading }} row {{ index }}">Remove</button>
 </div>
