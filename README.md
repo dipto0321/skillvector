@@ -40,6 +40,10 @@ The result is a local-first learner workspace: server-rendered, deterministic wh
 
 > **Scope:** SkillVector is a hackathon demonstration project. It runs as a single local process and is not a production deployment, a multi-tenant service or an authenticated product.
 
+## Demo video
+
+[Watch the official SkillVector demo on Loom](https://www.loom.com/share/9287a6f0291349738eb1106936ccfea9).
+
 ## Core capabilities
 
 The five mandatory hackathon capabilities are:
