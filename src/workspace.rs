@@ -8,7 +8,7 @@ use askama::Template;
 use axum::{
     Form, Router,
     extract::{DefaultBodyLimit, Path, Query, State},
-    http::{HeaderMap, StatusCode, header::HeaderName},
+    http::{HeaderMap, HeaderValue, StatusCode, header::HeaderName},
     response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
 };
@@ -44,14 +44,20 @@ fn routes_with_provider<P: Provider>(pool: SqlitePool, provider: P) -> Router {
         .layer(DefaultBodyLimit::max(8192))
 }
 struct Error(StatusCode, &'static str);
+// Error messages travel in the body and, for HTMX fragment failures, also in
+// the x-workspace-message header. HTTP header values must be ASCII, so build
+// the status and body first and attach the header only when the message can be
+// represented. A non-ASCII message must degrade to a missing header instead of
+// discarding the intended response.
 impl IntoResponse for Error {
     fn into_response(self) -> Response {
-        (
-            self.0,
-            [(HeaderName::from_static("x-workspace-message"), self.1)],
-            self.1,
-        )
-            .into_response()
+        let mut response = (self.0, self.1).into_response();
+        if let Ok(value) = HeaderValue::from_str(self.1) {
+            response
+                .headers_mut()
+                .insert(HeaderName::from_static("x-workspace-message"), value);
+        }
+        response
     }
 }
 impl From<sqlx::Error> for Error {
@@ -79,7 +85,7 @@ fn page(template: impl Template) -> Result<Html<String>, Error> {
     template.render().map(Html).map_err(|_| {
         Error(
             StatusCode::INTERNAL_SERVER_ERROR,
-            "We couldn’t load this workspace. Try again.",
+            "We couldn't load this workspace. Try again.",
         )
     })
 }
@@ -433,7 +439,7 @@ async fn edit(
     ) {
         return Err(Error(
             StatusCode::BAD_REQUEST,
-            "That action isn’t available.",
+            "That action isn't available.",
         ));
     }
     let level = match (data.action.as_str(), data.level) {
@@ -684,3 +690,18 @@ async fn generate<P: Provider>(
 mod coach_tests;
 #[cfg(test)]
 mod graph_tests;
+#[cfg(test)]
+mod error_tests {
+    use super::*;
+    use axum::body::to_bytes;
+
+    #[tokio::test]
+    async fn a_non_ascii_message_keeps_status_and_body_without_a_header() {
+        let message = "That action isn’t available.";
+        let response = Error(StatusCode::BAD_REQUEST, message).into_response();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        assert!(response.headers().get("x-workspace-message").is_none());
+        let body = to_bytes(response.into_body(), 4096).await.unwrap();
+        assert_eq!(std::str::from_utf8(&body).unwrap(), message);
+    }
+}
