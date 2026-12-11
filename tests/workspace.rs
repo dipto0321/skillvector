@@ -281,6 +281,24 @@ async fn bad_requests_and_failed_transactions_are_controlled() {
 }
 
 #[tokio::test]
+async fn unknown_edit_action_keeps_the_intended_client_error_response() {
+    let dir = tempfile::tempdir().unwrap();
+    let pool = skillpath::storage::open(&dir.path().join("action.db"))
+        .await
+        .unwrap();
+    let app = skillpath::workspace_routes(pool);
+    assert_eq!(
+        request(&app, "/profiles", Some(PROFILE)).await.0,
+        StatusCode::SEE_OTHER
+    );
+    let (status, body, _, message) =
+        request(&app, "/profiles/1/skills", Some("skill=75&action=bogus")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, "That action isn't available.");
+    assert_eq!(message.as_deref(), Some("That action isn't available."));
+}
+
+#[tokio::test]
 async fn membership_edits_are_unique_ordered_and_scoped_to_one_learner() {
     let dir = tempfile::tempdir().unwrap();
     let pool = skillpath::storage::open(&dir.path().join("scope.db"))
